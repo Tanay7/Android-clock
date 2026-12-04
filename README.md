@@ -37,6 +37,16 @@ It has a HUD-style look and uses the same 59 backgrounds and 52 accent colours a
 - **Look:** Budget Tracker's backgrounds and accents (Midnight blue + Cyan by default). Digits can be
   Mono, Inter (tabular), Condensed or Light, in 12- or 24-hour format, with or without milliseconds.
 
+## Screens
+
+| Midnight blue + Cyan (default) | High contrast | Old paper |
+|---|---|---|
+| ![](docs/screen_midnight.png) | ![](docs/screen_high_contrast.png) | ![](docs/screen_old_paper.png) |
+
+## Install
+
+`release/GpsClock.apk` is a ready-to-install universal APK (Android 8.0+).
+
 ## Build
 
 No Android Studio or SDK is needed:

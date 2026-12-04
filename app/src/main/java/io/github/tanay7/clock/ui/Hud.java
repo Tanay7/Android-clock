@@ -166,8 +166,8 @@ final class Hud {
     /** A status chip: thin glowing outline in a signal colour. */
     TextView chip() {
         TextView v = text(11, text, true);
-        v.setLetterSpacing(0.1f);
-        v.setPadding(dp(10), dp(6), dp(10), dp(6));
+        v.setLetterSpacing(0.03f);
+        v.setPadding(dp(8), dp(6), dp(8), dp(6));
         v.setGravity(Gravity.CENTER);
         v.setSingleLine(true);
         tint(v, primary);

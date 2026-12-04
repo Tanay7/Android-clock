@@ -52,7 +52,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener,
     private int bootCount;
 
     private boolean framing, h24, showMs, lead;
-    private long leadNs, lastPanelMs = Long.MIN_VALUE;
+    private long leadNs, lastPanelMs;
     private TimeZone home;
     private DstInfo dst;
     private ZoneFinder.Result gpsZone;
@@ -288,7 +288,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener,
     private TextView chip(LinearLayout parent) {
         TextView c = hud.chip();
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.setMarginEnd(hud.dp(6));
+        lp.setMarginEnd(hud.dp(5));
         parent.addView(c, lp);
         return c;
     }
@@ -306,7 +306,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener,
         long msOfDay = Math.floorMod(local, DAY);
         ring.set(msOfDay, Math.floorDiv(local, DAY), h24, showMs);
         sky.set(gnss, Math.floorMod(utcMs, 60_000L) / 60_000f);
-        if (utcMs - lastPanelMs >= 100 || utcMs < lastPanelMs) {
+        if (Math.abs(utcMs - lastPanelMs) >= 100) { // also catches the clock stepping back
             lastPanelMs = utcMs;
             panels(el, utcNs, utcMs, sysOff);
         }
@@ -328,9 +328,13 @@ public final class MainActivity extends Activity implements GnssEngine.Listener,
         hud.tint(chipSat, gnss.satUsed >= 4 ? hud.good : gnss.satCount > 0 ? hud.warn : hud.text3);
         chipUnc.setText(Double.isNaN(unc) ? "± ?" : "± " + TimeMath.duration(unc));
         hud.tint(chipUnc, Double.isNaN(unc) ? hud.text3 : unc < 1e6 ? hud.good : unc < 50e6 ? hud.warn : hud.bad);
-        chipAge.setText(model.synced() ? "SYNC " + TimeMath.duration(model.ageNs(el)) + " AGO" : "NO SYNC");
+        chipAge.setText(model.synced() ? "AGE " + TimeMath.duration(model.ageNs(el)) : "NO SYNC");
         hud.tint(chipAge, hud.primary);
 
+        if (dst == null || !dst.zoneId.equals(home.getID()) || (dst.nextMs != null && utcMs >= dst.nextMs)
+                || Math.abs(utcMs - dst.atMs) > 60_000) {
+            dst = new DstInfo(home.getID(), utcMs);
+        }
         String zoneLabel = (dst != null ? dst.abbreviation + " · " : "") + "UTC" + TimeMath.offset(home.getOffset(utcMs));
         ring.labels(zoneLabel, Double.isNaN(unc) ? "UNSYNCED · PHONE CLOCK" : srcName + " ±" + TimeMath.duration(unc), srcColor);
 
@@ -380,10 +384,6 @@ public final class MainActivity extends Activity implements GnssEngine.Listener,
         }
 
         // 03 zone and daylight saving
-        if (dst == null || !dst.zoneId.equals(home.getID()) || (dst.nextMs != null && utcMs >= dst.nextMs)
-                || Math.abs(utcMs - dst.atMs) > 60_000) {
-            dst = new DstInfo(home.getID(), utcMs);
-        }
         vZone.setText(home.getID());
         vAbbr.setText(dst.abbreviation + " · " + home.getDisplayName(dst.inDst, TimeZone.LONG));
         vOffset.setText("UTC" + TimeMath.offset(dst.offsetMs));
@@ -392,17 +392,17 @@ public final class MainActivity extends Activity implements GnssEngine.Listener,
         vDst.setTextColor(dst.inDst ? hud.warn : hud.text);
         vStd.setText("UTC" + TimeMath.offset(dst.standardMs));
         if (dst.nextMs != null) {
-            vNext.setText(stamp(dst.nextMs + dst.nextBeforeMs, -1) + " → UTC" + TimeMath.offset(dst.nextAfterMs));
+            vNext.setText(stamp(dst.nextMs + dst.nextBeforeMs, -1) + " local");
             long left = dst.nextMs - utcMs;
             sb.setLength(0);
             sb.append(left / DAY).append("d ");
             TimeMath.hms(sb, left % DAY, true);
-            vNextIn.setText(sb.toString());
+            vNextIn.setText(sb.append(" → UTC").append(TimeMath.offset(dst.nextAfterMs)).toString());
         } else {
             vNext.setText("none scheduled");
             vNextIn.setText("—");
         }
-        vPrev.setText(dst.prevMs != null ? stamp(dst.prevMs + dst.prevBeforeMs, -1) + " → UTC" + TimeMath.offset(dst.prevAfterMs) : "—");
+        vPrev.setText(dst.prevMs != null ? stamp(dst.prevMs + dst.prevBeforeMs, -1) + " → " + TimeMath.offset(dst.prevAfterMs) : "—");
 
         // 04 satellites
         sky.set(gnss, Math.floorMod(utcMs, 60_000L) / 60_000f);
@@ -453,12 +453,13 @@ public final class MainActivity extends Activity implements GnssEngine.Listener,
         return ymd[0];
     }
 
-    /** "2026-12-04 12:34:56.789" of a millisecond count (already shifted to its scale or zone). */
+    /** "2026-12-04 12:34:56.789" of a millisecond count (already shifted to its scale or zone); zone -1: "2026-12-04 12:34". */
     private String stamp(long ms, int zone) {
         StringBuilder b = new StringBuilder(24);
         TimeMath.ymd(b, Math.floorDiv(ms, DAY));
         b.append(' ');
         TimeMath.hms(b, Math.floorMod(ms, DAY), true);
+        if (zone < 0) b.setLength(b.length() - 3);
         if (zone == 0) {
             b.append('.');
             TimeMath.pad(b, Math.floorMod(ms, 1000), 3);
