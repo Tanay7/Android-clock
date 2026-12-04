@@ -255,6 +255,36 @@ public class ScreensTest {
         both("desktop");
     }
 
+    /**
+     * 12-hour times fit the zone cards on the narrowest phone, and zones with no short name show
+     * only their UTC offset (the phone's old "Asia/Calcutta" shows as Kolkata).
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-hdpi")
+    public void twelveHourFits() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Calcutta"));
+        Prefs p = new Prefs(app);
+        p.put("h24", false);
+        p.put("zone2", "America/Denver");
+        p.put("zone3", "America/Chicago");
+        MainActivity a = open();
+        a.show(0);
+        run(300);
+        for (int i = 0; i < 4; i++) {
+            TextView t = a.clockPage().cards[i][1];
+            String s = t.getText().toString();
+            assertTrue(s, s.endsWith("AM") || s.endsWith("PM"));
+            android.text.Layout l = t.getLayout();
+            assertEquals(s, 1, l.getLineCount());
+            assertEquals(s, s.length(), l.getLineEnd(0));
+            assertTrue(s + " is " + l.getLineWidth(0) + " wide in " + t.getWidth(),
+                    l.getLineWidth(0) <= t.getWidth() - t.getTotalPaddingLeft() - t.getTotalPaddingRight());
+        }
+        assertTrue(has(a, "Kolkata · IST · UTC+05:30") || has(a, "Kolkata · UTC+05:30"));
+        assertTrue(!has(a, "GMT+05:30"));
+        shot(a, "small-12h");
+    }
+
     /** A resize or rotation rebuilds the screen; the sync and the tab stay. */
     @Test
     @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")

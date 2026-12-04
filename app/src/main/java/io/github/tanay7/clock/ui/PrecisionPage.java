@@ -172,7 +172,7 @@ final class PrecisionPage {
 
         TimeZone home = a.home;
         Ui.set(vZone, home.getID());
-        Ui.set(vName, dst.abbreviation + " · " + home.getDisplayName(dst.inDst, TimeZone.LONG));
+        Ui.set(vName, (dst.abbreviation.isEmpty() ? "" : dst.abbreviation + " · ") + home.getDisplayName(dst.inDst, TimeZone.LONG));
         Ui.set(vOffset, "UTC" + TimeMath.offset(dst.offsetMs));
         Ui.set(vDst, dst.inDst ? "on, +" + TimeMath.offset(dst.savingMs).substring(1) : dst.observesDst() ? "off" : "not used");
         Ui.set(vStd, "UTC" + TimeMath.offset(dst.standardMs));

@@ -34,6 +34,13 @@ public final class Prefs {
 
     /** "America/New_York" → "New York". */
     public static String city(String id) {
+        // old names the phone may still use: Asia/Calcutta → Asia/Kolkata, Asia/Saigon → Asia/Ho_Chi_Minh
+        try {
+            String iana = android.icu.util.TimeZone.getIanaID(id);
+            if (iana != null && !iana.isEmpty() && !iana.equals("Etc/Unknown")) id = iana;
+        } catch (RuntimeException | LinkageError ignored) {
+            // no ICU (plain JVM)
+        }
         if (id.equals("UTC") || id.startsWith("Etc/")) return id.replace("Etc/", "");
         return id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
     }

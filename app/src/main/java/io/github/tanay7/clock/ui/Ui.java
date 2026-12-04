@@ -108,9 +108,11 @@ final class Ui {
         if (tabular) p.setFontFeatureSettings("tnum");
     }
 
-    /** Shrinks a single-line text to fit its width. */
+    /** Shrinks a one-line text to fit its width and height. */
     static void fit(TextView v, int minSp, int maxSp) {
         v.setMaxLines(1);
+        // auto-size ignores the width of a horizontally scrolling (single-line) text
+        v.setHorizontallyScrolling(false);
         v.setAutoSizeTextTypeUniformWithConfiguration(minSp, maxSp, 1, TypedValue.COMPLEX_UNIT_SP);
     }
 

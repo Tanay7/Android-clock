@@ -266,6 +266,10 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         return item;
     }
 
+    ClockPage clockPage() {
+        return clock;
+    }
+
     void show(int i) {
         tab = i;
         prefs.put("tab", i);

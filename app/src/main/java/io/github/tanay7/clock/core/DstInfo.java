@@ -13,7 +13,20 @@ import java.util.TimeZone;
  */
 public final class DstInfo {
 
+    /** The zone's short name, or "" when it has none (only a GMT offset). */
     public final String zoneId, abbreviation;
+
+    /**
+     * "IST", "MST", "GMT"… in the phone's language, else in US English; "" where both only have an
+     * offset like "GMT+05:30", which the UTC offset shown next to it already says.
+     */
+    public static String abbreviation(TimeZone z, boolean dst) {
+        for (Locale l : new Locale[]{Locale.getDefault(), Locale.US}) {
+            String s = z.getDisplayName(dst, TimeZone.SHORT, l);
+            if (s != null && !s.isEmpty() && !s.matches("(GMT|UTC)[+\\-\u2212].*")) return s;
+        }
+        return "";
+    }
     public final boolean inDst;
     public final long atMs;
     public final long offsetMs, standardMs, savingMs;
@@ -30,7 +43,7 @@ public final class DstInfo {
         standardMs = rules.getStandardOffset(now).getTotalSeconds() * 1000L;
         savingMs = rules.getDaylightSavings(now).getSeconds() * 1000L;
         inDst = rules.isDaylightSavings(now);
-        abbreviation = TimeZone.getTimeZone(id).getDisplayName(inDst, TimeZone.SHORT, Locale.US);
+        abbreviation = abbreviation(TimeZone.getTimeZone(id), inDst);
         ZoneOffsetTransition n = rules.nextTransition(now), p = rules.previousTransition(now);
         nextMs = n == null ? null : n.getInstant().toEpochMilli();
         nextBeforeMs = n == null ? 0 : n.getOffsetBefore().getTotalSeconds() * 1000L;

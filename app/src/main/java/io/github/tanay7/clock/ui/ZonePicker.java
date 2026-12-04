@@ -37,7 +37,7 @@ final class ZonePicker {
         for (String id : ids) {
             TimeZone tz = TimeZone.getTimeZone(id);
             boolean dst = tz.inDaylightTime(new java.util.Date(now));
-            String off = "UTC" + TimeMath.offset(tz.getOffset(now)), ab = tz.getDisplayName(dst, TimeZone.SHORT, Locale.US);
+            String off = "UTC" + TimeMath.offset(tz.getOffset(now)), ab = io.github.tanay7.clock.core.DstInfo.abbreviation(tz, dst);
             all.add(new String[]{id, off, ab, (id + " " + off + " " + ab).toLowerCase(Locale.ROOT).replace('_', ' ')});
         }
         final List<String[]> shown = new ArrayList<>(all);

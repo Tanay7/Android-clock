@@ -1,7 +1,10 @@
 package io.github.tanay7.clock.ui;
 
 import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.format.DateFormat;
+import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -29,7 +32,7 @@ final class ClockPage {
     private final BigTime big;
     private final TextView zoneLine, dateLine, dstLine, srcLine, tipText, tipAction, statusTitle, statusSub, statusDot;
     private final LinearLayout tip;
-    private final TextView[][] cards = new TextView[4][4]; // city, time, info, relative
+    final TextView[][] cards = new TextView[4][4]; // city, time, info, relative
     private final TimeZone[] zones = new TimeZone[4];
     private SimpleDateFormat dateFmt;
     private String dateZone = "";
@@ -191,7 +194,8 @@ final class ClockPage {
         }
 
         // hero
-        Ui.set(zoneLine, city(home.getID()) + " · " + dst.abbreviation + " · UTC" + TimeMath.offset(dst.offsetMs));
+        Ui.set(zoneLine, city(home.getID()) + (dst.abbreviation.isEmpty() ? "" : " · " + dst.abbreviation)
+                + " · UTC" + TimeMath.offset(dst.offsetMs));
         long second = Math.floorDiv(utcMs, 1000);
         if (second != lastDateSecond || !dateZone.equals(home.getID())) {
             lastDateSecond = second;
@@ -225,10 +229,18 @@ final class ClockPage {
             long o = z.getOffset(utcMs), l = utcMs + o;
             sb.setLength(0);
             TimeMath.hms(sb, Math.floorMod(l, DAY), a.h24);
-            if (!a.h24) sb.append(Math.floorMod(l, DAY) < DAY / 2 ? " AM" : " PM");
-            Ui.set(cards[i][1], sb.toString());
+            if (a.h24) {
+                Ui.set(cards[i][1], sb.toString());
+            } else {
+                int n = sb.length();
+                sb.append(Math.floorMod(l, DAY) < DAY / 2 ? " AM" : " PM");
+                SpannableString t12 = new SpannableString(sb);
+                t12.setSpan(new RelativeSizeSpan(0.55f), n, t12.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                Ui.set(cards[i][1], t12);
+            }
             boolean inDst = z.inDaylightTime(new Date(utcMs));
-            Ui.set(cards[i][2], z.getDisplayName(inDst, TimeZone.SHORT) + " · UTC" + TimeMath.offset(o) + (inDst ? " · DST" : ""));
+            String ab = DstInfo.abbreviation(z, inDst);
+            Ui.set(cards[i][2], (ab.isEmpty() ? "" : ab + " · ") + "UTC" + TimeMath.offset(o) + (inDst ? " · DST" : ""));
             long dd = Math.floorDiv(l, DAY) - homeDays;
             String diff = o == homeOff ? "Same time" : (o > homeOff ? "+" : "−") + hours(Math.abs(o - homeOff));
             Ui.set(cards[i][3], diff + (dd == 0 ? " · today" : dd > 0 ? " · tomorrow" : " · yesterday"));
