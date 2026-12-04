@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App colour roles; defined by the background themes and accent overlays (themes.xml, accents.xml). -->
+    <attr name="cBg" format="color" />
+    <attr name="cSurface" format="color" />
+    <attr name="cSurface2" format="color" />
+    <attr name="cOutline" format="color" />
+    <!-- 6.6: how thick the lines around cards and chips are (High contrast: thicker) -->
+    <attr name="cStroke" format="dimension" />
+    <attr name="cText" format="color" />
+    <attr name="cText2" format="color" />
+    <attr name="cText3" format="color" />
+    <attr name="cPrimary" format="color" />
+    <attr name="cPrimaryContainer" format="color" />
+    <attr name="cOnPrimary" format="color" />
+    <attr name="cOnPrimaryContainer" format="color" />
+    <attr name="cExpense" format="color" />
+    <attr name="cIncome" format="color" />
+    <attr name="cWarning" format="color" />
+    <attr name="cTransfer" format="color" />
+    <attr name="cRipple" format="color" />
+    <attr name="cHeroStart" format="color" />
+    <attr name="cHeroEnd" format="color" />
+    <attr name="cNavBar" format="color" />
+    <attr name="cSnackbar" format="color" />
+    <attr name="cSnackbarText" format="color" />
+    <attr name="cTrack" format="color" />
+</resources>

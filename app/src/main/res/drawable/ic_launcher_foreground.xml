@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A dial with a lit second sweep and a satellite above it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FF334155" android:strokeWidth="3"
+        android:pathData="M54,32a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
+    <path android:strokeColor="#FF22D3EE" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M54,32a22,22 0,0 1,22 22a22,22 0,0 1,-11 19" />
+    <path android:strokeColor="#FFE2E8F0" android:strokeWidth="2.6" android:strokeLineCap="round"
+        android:pathData="M54,54L54,40M54,54L63,59" />
+    <path android:fillColor="#FF22D3EE" android:pathData="M54,51.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z" />
+    <path android:fillColor="#FF22D3EE" android:pathData="M71,27l4,-4l6,6l-4,4z" />
+    <path android:strokeColor="#FF22D3EE" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:pathData="M67,23l4,4M79,35l-4,-4" />
+</vector>
