@@ -25,6 +25,8 @@ public final class Prefs {
     boolean keepOn() { return sp.getBoolean("keepOn", true); }
     /** Shows the time each frame will have when it reaches the screen. */
     boolean displayLead() { return sp.getBoolean("lead", true); }
+    /** Asks for the display's highest refresh rate: shorter frames, so the time seen is closer. */
+    boolean maxHz() { return sp.getBoolean("maxHz", true); }
     int zoneMode() { return sp.getInt("zoneMode", ZONE_DEVICE); }
     String zoneId() { return sp.getString("zoneId", "UTC"); }
     String gpsZone() { return sp.getString("gpsZone", ""); }

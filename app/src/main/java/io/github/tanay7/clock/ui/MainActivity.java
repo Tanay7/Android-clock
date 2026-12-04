@@ -154,6 +154,24 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         lead = prefs.displayLead();
         if (prefs.keepOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        int mode = prefs.maxHz() ? fastestMode() : 0;
+        if (lp.preferredDisplayModeId != mode) {
+            lp.preferredDisplayModeId = mode;
+            getWindow().setAttributes(lp);
+        }
+    }
+
+    /** The display mode with the highest refresh rate at the current resolution (e.g. 120 Hz). */
+    private int fastestMode() {
+        android.view.Display d = getDisplay();
+        if (d == null) return 0;
+        android.view.Display.Mode best = d.getMode();
+        for (android.view.Display.Mode m : d.getSupportedModes()) {
+            if (m.getPhysicalWidth() == best.getPhysicalWidth() && m.getPhysicalHeight() == best.getPhysicalHeight()
+                    && m.getRefreshRate() > best.getRefreshRate()) best = m;
+        }
+        return best.getModeId();
     }
 
     // ------------------------------------------------------------------ layout
@@ -470,6 +488,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 "Show milliseconds: " + onOff(prefs.millis()),
                 "Keep the screen on: " + onOff(prefs.keepOn()),
                 "Correct for display delay: " + onOff(prefs.displayLead()),
+                "Highest refresh rate: " + onOff(prefs.maxHz()),
                 "Forget the sync and drift",
                 "How precise is it?"};
         new AlertDialog.Builder(this).setTitle("Settings").setItems(items, (d, which) -> {
@@ -491,7 +510,8 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 case 5: toggle("millis", !prefs.millis()); break;
                 case 6: toggle("keepOn", !prefs.keepOn()); break;
                 case 7: toggle("lead", !prefs.displayLead()); break;
-                case 8:
+                case 8: toggle("maxHz", !prefs.maxHz()); break;
+                case 9:
                     model.reset();
                     prefs.put("sync", "");
                     break;
