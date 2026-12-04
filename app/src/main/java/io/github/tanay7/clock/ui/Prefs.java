@@ -9,7 +9,7 @@ public final class Prefs {
     static final int ZONE_DEVICE = 0, ZONE_GPS = 1, ZONE_FIXED = 2;
     static final String[] FONTS = {"Inter", "Mono", "Condensed", "Light"};
     /** The four zones on the Clock screen and the home-screen widget. */
-    static final String[] DEFAULT_ZONES = {"America/New_York", "Europe/London", "Asia/Kolkata", "Asia/Tokyo"};
+    static final String[] DEFAULT_ZONES = {"Asia/Kolkata", "Europe/Dublin", "America/Denver", "America/Chicago"};
 
     final SharedPreferences sp;
 
@@ -20,7 +20,7 @@ public final class Prefs {
     int theme() { return sp.getInt("theme", Appearance.DEFAULT_THEME); }
     int accent() { return sp.getInt("accent", Appearance.DEFAULT_ACCENT); }
     int font() { return sp.getInt("font", 0); }
-    public boolean h24() { return sp.getBoolean("h24", true); }
+    public boolean h24() { return sp.getBoolean("h24", false); }
     boolean millis() { return sp.getBoolean("millis", true); }
     boolean keepOn() { return sp.getBoolean("keepOn", true); }
     /** Shows the time each frame will have when it reaches the screen. */

@@ -1097,7 +1097,7 @@
     </style>
 
     <!-- Launch theme from the manifest: dark + blue until the activity applies the user's choice. -->
-    <style name="AppTheme" parent="Theme.Clock.Midnight" />
+    <style name="AppTheme" parent="Theme.Clock.KraftPaper" />
 
     <!-- 6.6: from the tiles of a theme collection: paper colours with their accents -->
     <style name="Theme.Clock.RoseClay" parent="Base.Light">

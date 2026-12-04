@@ -51,7 +51,7 @@ backgrounds and 52 accent colours.
 
 ## Screens
 
-| Clock (Midnight blue + Cyan) | Precision | Light | Old paper |
+| Clock (Kraft paper + Emerald) | Precision | Light | Old paper |
 |---|---|---|---|
 | ![](docs/clock.png) | ![](docs/precision.png) | ![](docs/light.png) | ![](docs/old_paper.png) |
 

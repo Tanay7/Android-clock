@@ -191,7 +191,7 @@ public class ScreensTest {
         a.show(0);
         run(300);
         assertTrue(has(a, "Time zones"));
-        for (String city : new String[]{"New York", "London", "Kolkata", "Tokyo"}) assertTrue(city, has(a, city));
+        for (String city : new String[]{"Kolkata", "Dublin", "Denver", "Chicago"}) assertTrue(city, has(a, city));
         assertTrue("source", has(a, "GPS raw clock"));
         assertTrue("accuracy", has(a, "Accurate to"));
         assertEquals("America/Los_Angeles", a.home.getID());

@@ -66,12 +66,12 @@ public class WidgetTest {
         app.getSharedPreferences("clock", 0).edit().putString("zone2", "Australia/Sydney").putBoolean("h24", false).commit();
         for (int[] l : new int[][]{{R.layout.widget_zones, 180, 170}, {R.layout.widget_zones_row, 360, 76}}) {
             View v = inflate(l[0], l[1], l[2], l[0] == R.layout.widget_zones ? "widget-grid" : "widget-row");
-            assertEquals("New York", ((TextView) v.findViewById(R.id.w_city0)).getText().toString());
+            assertEquals("Kolkata", ((TextView) v.findViewById(R.id.w_city0)).getText().toString());
             assertEquals("Sydney", ((TextView) v.findViewById(R.id.w_city2)).getText().toString());
             TextClock t = v.findViewById(R.id.w_time2);
             assertEquals("Australia/Sydney", t.getTimeZone());
             assertEquals("h:mm a", t.getFormat12Hour().toString());
-            assertTrue(p.zone(3).equals("Asia/Tokyo"));
+            assertTrue(p.zone(3).equals("America/Chicago"));
         }
     }
 }

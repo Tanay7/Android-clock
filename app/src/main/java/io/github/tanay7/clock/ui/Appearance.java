@@ -15,8 +15,8 @@ final class Appearance {
 
     private Appearance() {}
 
-    /** Midnight blue with Cyan: the default high-tech look. */
-    static final int DEFAULT_THEME = 4, DEFAULT_ACCENT = 14;
+    /** Kraft paper with Emerald by default. */
+    static final int DEFAULT_THEME = 47, DEFAULT_ACCENT = 12; // Kraft paper, Emerald
 
     static final int[] THEME_NAMES = {R.string.theme_system, R.string.theme_light, R.string.theme_dark,
             R.string.theme_black, R.string.theme_midnight, R.string.theme_sepia, R.string.theme_off_white,
