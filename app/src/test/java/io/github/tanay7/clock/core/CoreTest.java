@@ -104,7 +104,7 @@ public class CoreTest {
 
     @Test public void zoneFinder() throws Exception {
         ZoneFinder f;
-        try (InputStream in = new FileInputStream("src/main/assets/tzgrid.bin")) {
+        try (InputStream in = new FileInputStream(new java.io.File("src/main/assets/tzgrid.bin").exists() ? "src/main/assets/tzgrid.bin" : "app/src/main/assets/tzgrid.bin")) {
             f = new ZoneFinder(in);
         }
         assertTrue(f.zoneCount() > 400);
@@ -159,10 +159,42 @@ public class CoreTest {
         assertFalse(new ClockModel().restore(m.save(), 1)); // boot clock went back: rebooted
     }
 
+    @Test public void rawSmoothing() {
+        // 30 readings with ±2 µs timestamp jitter: the fitted offset is far closer than one reading
+        ClockModel m = new ClockModel();
+        long off = 1_796_400_000L * S;
+        java.util.Random r = new java.util.Random(11);
+        double ppm = 8e-6;
+        long el = 0;
+        for (int t = 0; t < 30; t++) {
+            el = 50 * S + t * S;
+            long jitter = Math.round(r.nextGaussian() * 2000);
+            m.addRaw(el + off + Math.round(ppm * (el - 50 * S)) + jitter, el, 2000, -1, 4);
+        }
+        long truth = el + off + Math.round(ppm * (el - 50 * S));
+        long err = m.utcNanos(el, 0) - truth;
+        assertTrue("fit error " + err, Math.abs(err) < 1500);
+        assertTrue(m.uncertaintyNs(el) < 2000);
+        // a clock discontinuity starts the window again
+        m.addRaw(el + S + off + 5_000_000, el + S, 2000, -1, 5);
+        assertEquals(el + S + off + 5_000_000, m.utcNanos(el + S, 0));
+    }
+
+    @Test public void seedFromLastFix() {
+        ClockModel m = new ClockModel();
+        long off = 1_796_400_000L * S;
+        assertTrue(m.seed(Math.floorDiv(100 * S + off, TimeMath.NS_PER_MS), 100 * S, 160 * S));
+        assertEquals(ClockModel.SRC_RESTORED, m.source(160 * S));
+        assertEquals(1e6 + 60e9 * 20e-6, m.uncertaintyNs(160 * S), 1);
+        assertFalse(m.seed(1, 200 * S, 160 * S)); // from the future: refused
+        m.addRaw(150 * S + off, 150 * S, 50, 18, 0);
+        assertFalse(m.seed(Math.floorDiv(100 * S + off, TimeMath.NS_PER_MS), 100 * S, 160 * S)); // worse than what we have
+    }
+
     @Test public void rawBeatsFixes() {
         ClockModel m = new ClockModel();
         long off = 1_796_400_000L * S;
-        m.addRaw(10 * S + off + 7, 10 * S, 30, 18);
+        m.addRaw(10 * S + off + 7, 10 * S, 30, 18, 0);
         m.addFix(Math.floorDiv(11 * S + off, TimeMath.NS_PER_MS) - 50, 11 * S, 0); // a worse fix
         assertEquals(ClockModel.SRC_GNSS_RAW, m.source(11 * S));
         assertEquals(11 * S + off + 7, m.utcNanos(11 * S, 0));

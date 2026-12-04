@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Four time zones; ids shared with the other widget layout. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="8dp"
+    android:theme="@style/WidgetTheme">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingHorizontal="6dp">
+
+            <TextView
+                android:id="@+id/w_city0"
+                style="@style/WidgetCity" />
+
+            <TextClock
+                android:id="@+id/w_time0"
+                style="@style/WidgetTime"
+                android:layout_height="26dp" />
+
+            <TextClock
+                android:id="@+id/w_info0"
+                style="@style/WidgetInfo" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingHorizontal="6dp">
+
+            <TextView
+                android:id="@+id/w_city1"
+                style="@style/WidgetCity" />
+
+            <TextClock
+                android:id="@+id/w_time1"
+                style="@style/WidgetTime"
+                android:layout_height="26dp" />
+
+            <TextClock
+                android:id="@+id/w_info1"
+                style="@style/WidgetInfo" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingHorizontal="6dp">
+
+            <TextView
+                android:id="@+id/w_city2"
+                style="@style/WidgetCity" />
+
+            <TextClock
+                android:id="@+id/w_time2"
+                style="@style/WidgetTime"
+                android:layout_height="26dp" />
+
+            <TextClock
+                android:id="@+id/w_info2"
+                style="@style/WidgetInfo" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingHorizontal="6dp">
+
+            <TextView
+                android:id="@+id/w_city3"
+                style="@style/WidgetCity" />
+
+            <TextClock
+                android:id="@+id/w_time3"
+                style="@style/WidgetTime"
+                android:layout_height="26dp" />
+
+            <TextClock
+                android:id="@+id/w_info3"
+                style="@style/WidgetInfo" />
+        </LinearLayout>
+</LinearLayout>

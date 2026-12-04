@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same widget colours as Budget Tracker -->
+    <color name="widget_bg">#F0171A20</color>
+    <color name="widget_text">#FFF3F4F6</color>
+    <color name="widget_text2">#FFA9B0BD</color>
+
+    <string name="widget_name">Time zones</string>
+    <string name="widget_description">Your four time zones, with daylight saving</string>
+
+    <style name="WidgetTheme" parent="@android:style/Theme.DeviceDefault" />
+
+    <style name="WidgetCity">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_text2</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="WidgetTime">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:autoSizeMaxTextSize">28sp</item>
+        <item name="android:autoSizeMinTextSize">11sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="WidgetInfo">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_text2</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+</resources>

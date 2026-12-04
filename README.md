@@ -1,51 +1,67 @@
 # GPS Clock
 
-A precision clock for Android that takes its time from the satellites only, and works fully offline.
-It has a HUD-style look and uses the same 59 backgrounds and 52 accent colours as Budget Tracker.
+A precision clock for Android 16 and 17 that takes its time from the satellites only and works fully
+offline. The look is simple and card-based, like Budget Tracker and Task Tracker, with the same 59
+backgrounds and 52 accent colours.
 
 - **No network, ever.** The app has no `INTERNET` permission, so Android will not let it reach any
   network. Time, daylight saving, leap seconds and the time-zone map are all built in.
-- **Satellite time, two ways:**
-  - **Raw GNSS clock** (Android 10+ on receivers with raw measurements): GPS time =
-    `TimeNanos − (FullBiasNanos + BiasNanos)`. The receiver stamps it on the phone's boot clock, so
-    the result is typically well under a microsecond to tens of microseconds.
+- **Satellite time, as precise as the phone allows:**
+  - **Raw GNSS clock** (receivers with raw measurements): GPS time =
+    `TimeNanos − (FullBiasNanos + BiasNanos)`. The receiver stamps it on the phone's boot clock.
+    The app asks for full tracking (no duty cycling), and fits a weighted line through the last
+    30 s of measurements (weight 1/σ²), so the result is typically well under a microsecond to tens
+    of microseconds. It is only trusted after a position fix agrees with it.
   - **GNSS fix time**: the satellite time of each position fix (1 ms resolution), paired with the
     boot-clock time the fix was computed. A minimum-delay filter keeps the best of the last 60 fixes.
     This is typically good to about 1–5 ms.
+  - **Instant start**: the receiver's last fix (from any app) is used at once, as holdover, until the
+    first new fix arrives.
 - **Holdover.** True UTC is kept as an offset from the boot clock (`elapsedRealtimeNanos`), which never
   jumps and keeps counting in deep sleep. The app measures the crystal's drift against the satellites
-  and corrects for it between fixes. The sync also survives app restarts until the phone reboots,
-  and the uncertainty shown grows with the time since the last sync.
-- **Display latency compensation.** Each frame shows the time it will have when it reaches the
-  screen, one refresh ahead.
+  and corrects for it between fixes. The sync survives app restarts until the phone reboots, and the
+  ± figure grows with the time since the last sync.
+- **Display delay correction.** Each frame is drawn for the moment the display is expected to show it
+  (the frame timeline's expected presentation time), so the digits are right when they are seen.
+- **Four time zones** of your choice on the Clock screen (tap one to change it), each with its
+  abbreviation, UTC offset, daylight-saving state and difference from your time.
+- **Home-screen widget** with the same four zones: a 2×2 grid, or one row of four when it is short
+  and wide. The launcher keeps it ticking (daylight saving included) with no updates from the app.
+  The widget shows the phone's own clock: widgets cannot read the satellites.
 - **All time zones and daylight saving** come from the phone's own IANA tz database: offset, DST
-  state, the standard offset, next and previous changes, and a countdown to the next one.
+  state, the standard offset, and the next and previous changes.
 - **Time zone from GPS, offline.** A built-in 0.05° (about 5.5 km) raster of the world's zone borders
   includes the oceans (Etc/GMT±n). It gives the zone at your position, including half-hour and
   45-minute zones and split regions like Arizona and Indiana.
-- **Timescales:** UTC, GPS (with GPS week), TAI, Unix, Julian Date, MJD, day of year, ISO week,
-  Greenwich and local mean sidereal time, and local mean solar time.
+- **Precision screen:** source, ± uncertainty, last sync, how far the phone's own clock is off,
+  crystal drift, display delay, raw clock state, leap seconds, time to first fix; a satellite sky
+  plot whose sweep is a true second hand; signal bars per constellation (GPS, GLONASS, Galileo,
+  BeiDou, QZSS, NavIC, SBAS); UTC, GPS (with week), TAI, Unix, Julian Date, MJD, day of year, ISO week,
+  sidereal and mean solar time; daylight saving details; position.
 - **Leap seconds** come from the receiver when it reports them, otherwise from the IERS table
   (valid to 2027-06-28; the app warns if that date has passed).
-- **Instruments:**
-  - a dial with 60 second ticks, a millisecond sweep and a 24-hour ring
-  - a satellite sky plot whose radar sweep is a true second hand
-  - C/N0 signal bars per constellation (GPS, GLONASS, Galileo, BeiDou, QZSS, NavIC, SBAS)
-  - position, phone-clock error (how far the phone's own clock is off), crystal drift and time to
-    first fix
-  - a world clock
-- **Look:** Budget Tracker's backgrounds and accents (Midnight blue + Cyan by default). Digits can be
-  Mono, Inter (tabular), Condensed or Light, in 12- or 24-hour format, with or without milliseconds.
+- **Every screen size:** phones get a bottom navigation bar; tablets, unfolded foldables, landscape
+  and desktop windows get a navigation rail and two columns. The app resizes freely, draws edge to
+  edge and supports predictive back.
 
 ## Screens
 
-| Midnight blue + Cyan (default) | High contrast | Old paper |
-|---|---|---|
-| ![](docs/screen_midnight.png) | ![](docs/screen_high_contrast.png) | ![](docs/screen_old_paper.png) |
+| Clock (Midnight blue + Cyan) | Precision | Light | Old paper |
+|---|---|---|---|
+| ![](docs/clock.png) | ![](docs/precision.png) | ![](docs/light.png) | ![](docs/old_paper.png) |
+
+| Tablet | Unfolded foldable |
+|---|---|
+| ![](docs/tablet.png) | ![](docs/foldable.png) |
+
+| Widget, 2×2 | Widget, one row |
+|---|---|
+| ![](docs/widget-grid.png) | ![](docs/widget-row.png) |
 
 ## Install
 
-`release/GpsClock.apk` is a ready-to-install universal APK (Android 8.0+).
+`release/GpsClock.apk` is a ready-to-install universal APK for Android 16 and newer (minSdk 36,
+targetSdk 37). It is signed with the same key as 1.0, so it installs as an update.
 
 ## Build
 
@@ -55,14 +71,24 @@ No Android Studio or SDK is needed:
 ./scripts/build-apks.sh     # → build/manual/GpsClock.apk (universal), .apks and .aab
 ```
 
-Or open the project in Android Studio (Gradle, AGP 8.7). minSdk 26, targetSdk 35, plain Java with no
-libraries.
+Or open the project in Android Studio (Gradle 9.5, AGP 9.3). compileSdk 37, minSdk 36, targetSdk 37,
+plain Java with no libraries.
 
 ## Tests
 
-`app/src/test` holds plain JUnit tests for the core: leap seconds, GPS↔UTC, Julian dates, sidereal
-time, the calendar checked against `java.time`, DST transitions, the zone map (Mumbai, Phoenix,
-Indianapolis, St John's, the open sea…) and the clock model (fix filtering, drift, holdover, restore).
+```sh
+./scripts/test.sh                                      # all tests
+SCREENSHOTS=build/screenshots ./scripts/test.sh ScreensTest WidgetTest   # also saves screenshots
+```
+
+- `CoreTest`: leap seconds, GPS↔UTC, Julian dates, sidereal time, the calendar checked against
+  `java.time`, DST transitions, the zone map (Mumbai, Phoenix, Indianapolis, St John's, the open sea…)
+  and the clock model (fix filtering, raw smoothing, drift, holdover, seeding, restore).
+- `ScreensTest` (Robolectric, Android 16): both screens on a small phone, a phone, a phone in
+  landscape, an unfolded foldable, a tablet and a desktop window with a simulated sky; checks that the
+  clock follows the satellites and not the phone's clock, that a resize keeps the sync and the tab,
+  and the no-permission state.
+- `WidgetTest`: both widget layouts show the zones chosen in the app.
 
 ## Data
 

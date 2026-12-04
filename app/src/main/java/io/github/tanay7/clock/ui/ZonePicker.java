@@ -29,7 +29,7 @@ final class ZonePicker {
 
     private ZonePicker() {}
 
-    static void show(Context c, Hud hud, String title, Picked picked) {
+    static void show(Context c, Ui hud, String title, Picked picked) {
         long now = System.currentTimeMillis();
         String[] ids = TimeZone.getAvailableIDs();
         Arrays.sort(ids);
@@ -47,19 +47,24 @@ final class ZonePicker {
         EditText q = new EditText(c);
         q.setHint("Search: city, region, IST, +05:30…");
         q.setSingleLine(true);
-        q.setTypeface(hud.mono);
+        
         box.addView(q);
         ListView list = new ListView(c);
-        box.addView(list, new LinearLayout.LayoutParams(-1, hud.dp(420)));
+        box.addView(list, new LinearLayout.LayoutParams(-1, Math.min(hud.dp(420), c.getResources().getDisplayMetrics().heightPixels / 2)));
         BaseAdapter adapter = new BaseAdapter() {
             @Override public int getCount() { return shown.size(); }
             @Override public Object getItem(int i) { return shown.get(i); }
             @Override public long getItemId(int i) { return i; }
             @Override public View getView(int i, View v, ViewGroup parent) {
-                TextView t = v instanceof TextView ? (TextView) v : hud.text(14, hud.text, false);
+                TextView t = v instanceof TextView ? (TextView) v : hud.text("", 15, hud.text, false);
                 t.setPadding(0, hud.dp(10), 0, hud.dp(10));
                 String[] z = shown.get(i);
-                t.setText(z[0].replace('_', ' ') + "\n" + z[1] + "  " + z[2]);
+                String[] z2 = z;
+                android.text.SpannableString s = new android.text.SpannableString(z2[0].replace('_', ' ') + "\n" + z2[1] + "  " + z2[2]);
+                int nl = s.toString().indexOf('\n');
+                s.setSpan(new android.text.style.ForegroundColorSpan(hud.text2), nl, s.length(), 0);
+                s.setSpan(new android.text.style.RelativeSizeSpan(0.85f), nl, s.length(), 0);
+                t.setText(s);
                 return t;
             }
         };

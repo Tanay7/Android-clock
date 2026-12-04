@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Only used by scripts/test.sh to fetch the test libraries from Maven Central. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>local</groupId>
+    <artifactId>task-tracker-test-deps</artifactId>
+    <version>1</version>
+    <dependencies>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+        </dependency>
+        <dependency>
+            <groupId>org.robolectric</groupId>
+            <artifactId>robolectric</artifactId>
+            <version>4.18.1</version>
+            <!-- Google's Maven (not Maven Central): scripts/test-stubs stands in for the few classes used -->
+            <exclusions>
+                <exclusion>
+                    <groupId>androidx.test</groupId>
+                    <artifactId>monitor</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>androidx.test.espresso</groupId>
+                    <artifactId>espresso-idling-resource</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+    </dependencies>
+</project>

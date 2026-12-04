@@ -12,10 +12,13 @@ package io.github.tanay7.clock.core;
 public final class ClockModel {
 
     public static final int SRC_SYSTEM = 0, SRC_RESTORED = 1, SRC_GNSS_FIX = 2, SRC_GNSS_RAW = 3;
-    public static final String[] SRC_NAMES = {"SYSTEM CLOCK", "HOLDOVER", "GNSS FIX", "GNSS RAW CLOCK"};
+    public static final String[] SRC_NAMES = {"Phone clock", "Holdover", "GPS fix", "GPS raw clock"};
 
     /** Fix-time window: the largest offset of the last N fixes has the least reporting delay. */
     static final int FIX_WINDOW = 60;
+    /** Raw clock readings are smoothed over the last 30 s (a weighted line through them). */
+    static final int RAW_WINDOW = 30;
+    static final long RAW_SPAN_NS = 30 * TimeMath.NS_PER_S;
     /** One drift sample every 10 s, up to two hours. */
     static final long DRIFT_STEP_NS = 10 * TimeMath.NS_PER_S;
     static final int DRIFT_MAX = 720;
@@ -37,6 +40,9 @@ public final class ClockModel {
     private final long[] fixOffset = new long[FIX_WINDOW], fixAt = new long[FIX_WINDOW];
     private int fixCount, fixNext;
     private long lastRawNs = Long.MIN_VALUE / 2;
+    private final long[] rAt = new long[RAW_WINDOW], rOff = new long[RAW_WINDOW];
+    private final double[] rUnc = new double[RAW_WINDOW];
+    private int rCount, rNext, rDisc = Integer.MIN_VALUE;
 
     private final long[] dAt = new long[DRIFT_MAX], dOff = new long[DRIFT_MAX];
     private int dCount, dHead;
@@ -61,11 +67,68 @@ public final class ClockModel {
                 fixCount == FIX_WINDOW); // a part-filled window is biased early: no drift samples yet
     }
 
-    /** A raw GNSS clock reading: UTC Unix ns at an elapsed time, with its uncertainty. */
-    public void addRaw(long unixNs, long elapsedNs, double uncNs, int receiverLeap) {
+    /**
+     * A raw GNSS clock reading: UTC Unix ns at an elapsed time, with its uncertainty. Readings since the
+     * receiver's last clock discontinuity, over the last 30 s, are fitted with a weighted line (weights
+     * 1/σ²) so the boot-clock timestamp jitter averages out; the line's value now is the offset.
+     */
+    public void addRaw(long unixNs, long elapsedNs, double uncNs, int receiverLeap, int discontinuity) {
         lastRawNs = elapsedNs;
         leap = receiverLeap;
-        set(SRC_GNSS_RAW, unixNs - elapsedNs, elapsedNs, uncNs, true);
+        if (discontinuity != rDisc) { // the receiver's clock restarted: earlier readings no longer line up
+            rDisc = discontinuity;
+            rCount = 0;
+        }
+        long off = unixNs - elapsedNs;
+        rAt[rNext] = elapsedNs;
+        rOff[rNext] = off;
+        rUnc[rNext] = Math.max(1, uncNs);
+        rNext = (rNext + 1) % RAW_WINDOW;
+        if (rCount < RAW_WINDOW) rCount++;
+        double sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+        int n = 0;
+        for (int i = 0; i < rCount; i++) {
+            if (elapsedNs - rAt[i] > RAW_SPAN_NS || rAt[i] > elapsedNs) continue;
+            double w = 1 / (rUnc[i] * rUnc[i]), x = (rAt[i] - elapsedNs) / 1e9, y = rOff[i] - off;
+            sw += w;
+            sx += w * x;
+            sy += w * y;
+            sxx += w * x * x;
+            sxy += w * x * y;
+            n++;
+        }
+        double a = 0, b = 0, den = sw * sxx - sx * sx;
+        if (n >= 3 && den > 0) {
+            b = (sw * sxy - sx * sy) / den;
+            a = (sy - b * sx) / sw;
+        }
+        double rss = 0;
+        for (int i = 0; i < rCount; i++) {
+            if (elapsedNs - rAt[i] > RAW_SPAN_NS || rAt[i] > elapsedNs) continue;
+            double x = (rAt[i] - elapsedNs) / 1e9, e = rOff[i] - off - a - b * x;
+            rss += e * e / (rUnc[i] * rUnc[i]);
+        }
+        double unc = uncNs;
+        if (n >= 3) { // the fit's own error at its end, never better than the scatter shows
+            double se = 2 * Math.sqrt(1 / sw) * Math.max(1, Math.sqrt(rss / (n - 2)));
+            unc = Math.min(uncNs, se);
+        }
+        set(SRC_GNSS_RAW, off + Math.round(a), elapsedNs, unc, true);
+    }
+
+    /**
+     * A GNSS time known from before this app ran (the receiver's last fix, from any app): used only
+     * while nothing better is known, as holdover from that moment.
+     */
+    public boolean seed(long utcMs, long elapsedNs, long elapsedNowNs) {
+        if (elapsedNs <= 0 || elapsedNs > elapsedNowNs) return false;
+        double unc = TimeMath.NS_PER_MS + (elapsedNowNs - elapsedNs) * FREE_RUN;
+        if (source != SRC_SYSTEM && uncertaintyNs(elapsedNowNs) <= unc) return false;
+        source = SRC_RESTORED;
+        offsetNs = utcMs * TimeMath.NS_PER_MS + TimeMath.NS_PER_MS / 2 - elapsedNs;
+        anchorNs = elapsedNs;
+        uncNs = TimeMath.NS_PER_MS;
+        return true;
     }
 
     private void set(int src, long off, long at, double unc, boolean driftSample) {
@@ -164,7 +227,7 @@ public final class ClockModel {
         source = SRC_SYSTEM;
         drift = 0;
         driftKnown = false;
-        dCount = fixCount = 0;
+        dCount = fixCount = rCount = 0;
         leap = -1;
     }
 

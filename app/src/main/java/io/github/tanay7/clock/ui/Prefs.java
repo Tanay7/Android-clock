@@ -4,31 +4,43 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /** Settings, kept on the phone only. */
-final class Prefs {
+public final class Prefs {
 
     static final int ZONE_DEVICE = 0, ZONE_GPS = 1, ZONE_FIXED = 2;
-    static final String[] FONTS = {"Mono", "Inter (tabular)", "Condensed", "Light"};
+    static final String[] FONTS = {"Inter", "Mono", "Condensed", "Light"};
+    /** The four zones on the Clock screen and the home-screen widget. */
+    static final String[] DEFAULT_ZONES = {"America/New_York", "Europe/London", "Asia/Kolkata", "Asia/Tokyo"};
 
     final SharedPreferences sp;
 
-    Prefs(Context c) {
+    public Prefs(Context c) {
         sp = c.getSharedPreferences("clock", Context.MODE_PRIVATE);
     }
 
     int theme() { return sp.getInt("theme", Appearance.DEFAULT_THEME); }
     int accent() { return sp.getInt("accent", Appearance.DEFAULT_ACCENT); }
     int font() { return sp.getInt("font", 0); }
-    boolean h24() { return sp.getBoolean("h24", true); }
+    public boolean h24() { return sp.getBoolean("h24", true); }
     boolean millis() { return sp.getBoolean("millis", true); }
     boolean keepOn() { return sp.getBoolean("keepOn", true); }
-    /** Shows the time the frame will have when it reaches the screen, one refresh later. */
+    /** Shows the time each frame will have when it reaches the screen. */
     boolean displayLead() { return sp.getBoolean("lead", true); }
     int zoneMode() { return sp.getInt("zoneMode", ZONE_DEVICE); }
     String zoneId() { return sp.getString("zoneId", "UTC"); }
     String gpsZone() { return sp.getString("gpsZone", ""); }
-    String world() { return sp.getString("world", "UTC,America/New_York,Europe/London,Asia/Kolkata,Asia/Tokyo"); }
     String sync() { return sp.getString("sync", ""); }
     int syncBoot() { return sp.getInt("syncBoot", -1); }
+    int tab() { return sp.getInt("tab", 0); }
+
+    /** "America/New_York" → "New York". */
+    public static String city(String id) {
+        if (id.equals("UTC") || id.startsWith("Etc/")) return id.replace("Etc/", "");
+        return id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
+    }
+
+    public String zone(int slot) {
+        return sp.getString("zone" + slot, DEFAULT_ZONES[slot]);
+    }
 
     void put(String k, int v) { sp.edit().putInt(k, v).apply(); }
     void put(String k, boolean v) { sp.edit().putBoolean(k, v).apply(); }
