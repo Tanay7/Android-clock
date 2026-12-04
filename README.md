@@ -9,9 +9,12 @@ backgrounds and 52 accent colours.
 - **Satellite time, as precise as the phone allows:**
   - **Raw GNSS clock** (receivers with raw measurements): GPS time =
     `TimeNanos − (FullBiasNanos + BiasNanos)`. The receiver stamps it on the phone's boot clock.
-    The app asks for full tracking (no duty cycling), and fits a weighted line through the last
-    30 s of measurements (weight 1/σ²), so the result is typically well under a microsecond to tens
-    of microseconds. It is only trusted after a position fix agrees with it.
+    The app asks for full tracking (no duty cycling). A Kalman filter follows the offset between
+    UTC and the boot clock and the boot clock's rate error, so every reading counts, weighted by how
+    well the phone's clock can have held since; it never assumes less noise than the readings show,
+    and ignores isolated jumps. In simulation (±50 µs timestamp jitter) it is about 4× more accurate
+    than a 30 s line fit. Typically a few to tens of microseconds; it is only trusted after a
+    position fix agrees with it.
   - **GNSS fix time**: the satellite time of each position fix (1 ms resolution), paired with the
     boot-clock time the fix was computed. A minimum-delay filter keeps the best of the last 60 fixes.
     This is typically good to about 1–5 ms.
@@ -21,8 +24,10 @@ backgrounds and 52 accent colours.
   jumps and keeps counting in deep sleep. The app measures the crystal's drift against the satellites
   and corrects for it between fixes. The sync survives app restarts until the phone reboots, and the
   ± figure grows with the time since the last sync.
-- **Display delay correction.** Each frame is drawn for the moment the display is expected to show it
-  (the frame timeline's expected presentation time), so the digits are right when they are seen.
+- **Display delay correction.** Each frame is drawn for the middle of its time on screen (the frame
+  timeline's expected presentation time plus half a refresh), so the digits are right when they are
+  seen, and the app asks for the display's highest refresh rate (e.g. 120 Hz) so each frame is
+  shorter. Both can be turned off in Settings.
 - **Four time zones** of your choice on the Clock screen (tap one to change it), each with its
   abbreviation, UTC offset, daylight-saving state and difference from your time.
 - **Home-screen widget** with the same four zones: a 2×2 grid, or one row of four when it is short
@@ -83,7 +88,7 @@ SCREENSHOTS=build/screenshots ./scripts/test.sh ScreensTest WidgetTest   # also 
 
 - `CoreTest`: leap seconds, GPS↔UTC, Julian dates, sidereal time, the calendar checked against
   `java.time`, DST transitions, the zone map (Mumbai, Phoenix, Indianapolis, St John's, the open sea…)
-  and the clock model (fix filtering, raw smoothing, drift, holdover, seeding, restore).
+  and the clock model (fix filtering, the raw-clock Kalman filter, drift, holdover, seeding, restore).
 - `ScreensTest` (Robolectric, Android 16): both screens on a small phone, a phone, a phone in
   landscape, an unfolded foldable, a tablet and a desktop window with a simulated sky; checks that the
   clock follows the satellites and not the phone's clock, that a resize keeps the sync and the tab,

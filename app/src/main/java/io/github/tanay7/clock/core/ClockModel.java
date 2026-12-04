@@ -16,9 +16,14 @@ public final class ClockModel {
 
     /** Fix-time window: the largest offset of the last N fixes has the least reporting delay. */
     static final int FIX_WINDOW = 60;
-    /** Raw clock readings are smoothed over the last 30 s (a weighted line through them). */
-    static final int RAW_WINDOW = 30;
-    static final long RAW_SPAN_NS = 30 * TimeMath.NS_PER_S;
+    /**
+     * Raw clock filter: white frequency noise of the phone's clock (1e-8 at 1 s, in ns²/s) and a
+     * random walk of its rate (2 ppb/√s, temperature; in (ns/s)²/s), with a prior on the rate of
+     * ±100 ppm until it is measured.
+     */
+    static final double Q_PHASE = 100, Q_RATE = 4, RATE_PRIOR = 1e10;
+    /** The filter's rate is used for holdover once it is known to ±50 ppb. */
+    static final double RATE_KNOWN = 50;
     /** One drift sample every 10 s, up to two hours. */
     static final long DRIFT_STEP_NS = 10 * TimeMath.NS_PER_S;
     static final int DRIFT_MAX = 720;
@@ -40,9 +45,11 @@ public final class ClockModel {
     private final long[] fixOffset = new long[FIX_WINDOW], fixAt = new long[FIX_WINDOW];
     private int fixCount, fixNext;
     private long lastRawNs = Long.MIN_VALUE / 2;
-    private final long[] rAt = new long[RAW_WINDOW], rOff = new long[RAW_WINDOW];
-    private final double[] rUnc = new double[RAW_WINDOW];
-    private int rCount, rNext, rDisc = Integer.MIN_VALUE;
+    // raw clock Kalman filter: offset (kOff at boot-clock time kAt) and rate kRate (ns of offset per s)
+    private boolean kOn;
+    private long kAt, kOff;
+    private double kRate, p00, p01, p11, kScatter;
+    private int kN, kReject, rDisc = Integer.MIN_VALUE;
 
     private final long[] dAt = new long[DRIFT_MAX], dOff = new long[DRIFT_MAX];
     private int dCount, dHead;
@@ -68,52 +75,65 @@ public final class ClockModel {
     }
 
     /**
-     * A raw GNSS clock reading: UTC Unix ns at an elapsed time, with its uncertainty. Readings since the
-     * receiver's last clock discontinuity, over the last 30 s, are fitted with a weighted line (weights
-     * 1/σ²) so the boot-clock timestamp jitter averages out; the line's value now is the offset.
+     * A raw GNSS clock reading: UTC Unix ns at an elapsed time, with its uncertainty. A Kalman filter
+     * follows the offset between UTC and the boot clock and the boot clock's rate error, so every
+     * reading since the receiver's last clock discontinuity counts, weighted by how well the phone's
+     * clock can have held since. The noise assumed for the readings is never less than the scatter
+     * actually seen, and isolated jumps (over 10σ) are ignored.
      */
     public void addRaw(long unixNs, long elapsedNs, double uncNs, int receiverLeap, int discontinuity) {
         lastRawNs = elapsedNs;
         leap = receiverLeap;
-        if (discontinuity != rDisc) { // the receiver's clock restarted: earlier readings no longer line up
-            rDisc = discontinuity;
-            rCount = 0;
+        long z = unixNs - elapsedNs;
+        double r = Math.max(1, uncNs);
+        r *= r;
+        if (kOn && discontinuity == rDisc) {
+            if (elapsedNs <= kAt) return; // stale or repeated
+            double dt = (elapsedNs - kAt) / 1e9;
+            long pred = kOff + Math.round(kRate * dt);
+            double a00 = p00 + 2 * dt * p01 + dt * dt * p11 + Q_PHASE * dt + Q_RATE * dt * dt * dt / 3;
+            double a01 = p01 + dt * p11 + Q_RATE * dt * dt / 2, a11 = p11 + Q_RATE * dt;
+            double y = z - pred, rEff = Math.max(r, kScatter), s = a00 + rEff;
+            if (kN < 5 || y * y <= 100 * s) {
+                kReject = 0;
+                kScatter += 0.05 * (y * y - a00 - kScatter); // the readings' own noise, as seen
+                double k0 = a00 / s, k1 = a01 / s;
+                kOff = pred + Math.round(k0 * y);
+                kRate += k1 * y;
+                p00 = (1 - k0) * a00;
+                p01 = (1 - k0) * a01;
+                p11 = a11 - k1 * a01;
+                kAt = elapsedNs;
+                kN++;
+                boolean rateKnown = kN >= 30 && Math.sqrt(p11) < RATE_KNOWN;
+                if (rateKnown) {
+                    drift = kRate / 1e9;
+                    driftKnown = true;
+                }
+                double unc = Math.min(uncNs * Math.sqrt(rEff / r), 2 * Math.sqrt(p00));
+                set(SRC_GNSS_RAW, kOff, elapsedNs, unc, !rateKnown);
+                return;
+            }
+            if (++kReject < 3) return; // a glitch: ignore it
+            // three jumps in a row: the clock really moved, start again
         }
-        long off = unixNs - elapsedNs;
-        rAt[rNext] = elapsedNs;
-        rOff[rNext] = off;
-        rUnc[rNext] = Math.max(1, uncNs);
-        rNext = (rNext + 1) % RAW_WINDOW;
-        if (rCount < RAW_WINDOW) rCount++;
-        double sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-        int n = 0;
-        for (int i = 0; i < rCount; i++) {
-            if (elapsedNs - rAt[i] > RAW_SPAN_NS || rAt[i] > elapsedNs) continue;
-            double w = 1 / (rUnc[i] * rUnc[i]), x = (rAt[i] - elapsedNs) / 1e9, y = rOff[i] - off;
-            sw += w;
-            sx += w * x;
-            sy += w * y;
-            sxx += w * x * x;
-            sxy += w * x * y;
-            n++;
+        // first reading, or the receiver's clock restarted: start from this reading, keeping a
+        // rate that is already known (the phone's clock did not change)
+        boolean keepRate = kOn && Math.sqrt(p11) < 1000;
+        if (!keepRate) {
+            kRate = driftKnown ? drift * 1e9 : 0;
+            p11 = driftKnown ? 1e6 : RATE_PRIOR;
         }
-        double a = 0, b = 0, den = sw * sxx - sx * sx;
-        if (n >= 3 && den > 0) {
-            b = (sw * sxy - sx * sy) / den;
-            a = (sy - b * sx) / sw;
-        }
-        double rss = 0;
-        for (int i = 0; i < rCount; i++) {
-            if (elapsedNs - rAt[i] > RAW_SPAN_NS || rAt[i] > elapsedNs) continue;
-            double x = (rAt[i] - elapsedNs) / 1e9, e = rOff[i] - off - a - b * x;
-            rss += e * e / (rUnc[i] * rUnc[i]);
-        }
-        double unc = uncNs;
-        if (n >= 3) { // the fit's own error at its end, never better than the scatter shows
-            double se = 2 * Math.sqrt(1 / sw) * Math.max(1, Math.sqrt(rss / (n - 2)));
-            unc = Math.min(uncNs, se);
-        }
-        set(SRC_GNSS_RAW, off + Math.round(a), elapsedNs, unc, true);
+        kOn = true;
+        rDisc = discontinuity;
+        kAt = elapsedNs;
+        kOff = z;
+        p00 = r;
+        p01 = 0;
+        kScatter = r;
+        kN = 1;
+        kReject = 0;
+        set(SRC_GNSS_RAW, z, elapsedNs, uncNs, false);
     }
 
     /**
@@ -227,7 +247,8 @@ public final class ClockModel {
         source = SRC_SYSTEM;
         drift = 0;
         driftKnown = false;
-        dCount = fixCount = rCount = 0;
+        dCount = fixCount = 0;
+        kOn = false;
         leap = -1;
     }
 

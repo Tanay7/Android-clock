@@ -180,6 +180,35 @@ public class CoreTest {
         assertEquals(el + S + off + 5_000_000, m.utcNanos(el + S, 0));
     }
 
+    @Test public void rawKalman() {
+        // 10 minutes of readings with ±50 µs timestamp jitter, a 3 ppm clock whose rate wanders, and
+        // one 5 ms glitch: the filter ends far closer than one reading, and knows the rate
+        ClockModel m = new ClockModel();
+        long off = 1_796_400_000L * S;
+        java.util.Random r = new java.util.Random(5);
+        double rate = 3000, phase = 0; // ns/s, ns
+        long el = 0;
+        for (int t = 0; t < 600; t++) {
+            el = 100 * S + t * S;
+            if (t > 0) {
+                rate += r.nextGaussian() * 0.5;
+                phase += rate;
+            }
+            long glitch = t == 300 ? 5_000_000 : 0;
+            m.addRaw(el + off + Math.round(phase + r.nextGaussian() * 50_000) + glitch, el, 50_000, 18, 2);
+        }
+        long truth = el + off + Math.round(phase);
+        long err = m.utcNanos(el, 0) - truth;
+        assertTrue("filter error " + err, Math.abs(err) < 10_000);
+        double unc = m.uncertaintyNs(el);
+        assertTrue("uncertainty " + unc, unc < 25_000 && unc > Math.abs(err) / 3.0);
+        assertTrue(m.driftKnown());
+        assertEquals(rate * 1e-3, m.driftPpm(), 0.02);
+        // holdover a minute later uses the measured rate
+        long later = el + 60 * S;
+        assertTrue(Math.abs(m.utcNanos(later, 0) - (truth + 60 * S + Math.round(rate * 60))) < 60_000);
+    }
+
     @Test public void seedFromLastFix() {
         ClockModel m = new ClockModel();
         long off = 1_796_400_000L * S;
