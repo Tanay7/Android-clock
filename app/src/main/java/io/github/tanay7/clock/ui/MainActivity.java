@@ -162,9 +162,18 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         }
     }
 
+    /** The window's display, or null when there is none yet. */
+    android.view.Display display() {
+        try {
+            return getDisplay();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** The display mode with the highest refresh rate at the current resolution (e.g. 120 Hz). */
     private int fastestMode() {
-        android.view.Display d = getDisplay();
+        android.view.Display d = display();
         if (d == null) return 0;
         android.view.Display.Mode best = d.getMode();
         for (android.view.Display.Mode m : d.getSupportedModes()) {
@@ -350,7 +359,8 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
             long p = t[1].getExpectedPresentationTimeNanos() - t[0].getExpectedPresentationTimeNanos();
             if (p > MS && p < 100 * MS) return p;
         }
-        float hz = getDisplay() == null ? 60 : getDisplay().getRefreshRate();
+        android.view.Display d = display();
+        float hz = d == null ? 60 : d.getRefreshRate();
         return Math.round(1e9 / (hz > 1 ? hz : 60));
     }
 

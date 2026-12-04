@@ -133,7 +133,7 @@ final class PrecisionPage {
         vPhone.setTextColor(!m.synced() ? ui.text : Math.abs(err) < 100e6 ? ui.good : Math.abs(err) < 1e9 ? ui.warn : ui.bad);
         Ui.set(vDrift, m.driftKnown() ? TimeMath.fixed(m.driftPpm(), 3) + " ppm" : "measuring…");
         Ui.set(vDisplay, !a.lead ? "not corrected" : a.leadNs > 0 ? TimeMath.duration(a.leadNs) + " ahead, to mid-frame"
-                + (a.getDisplay() == null ? "" : " · " + Math.round(a.getDisplay().getRefreshRate()) + " Hz") : "no frame timing");
+                + (a.display() == null ? "" : " · " + Math.round(a.display().getRefreshRate()) + " Hz") : "no frame timing");
         Ui.set(vRaw, g.rawUsable ? "in use · ±" + TimeMath.duration(g.rawBiasUncNs) : g.rawNote);
         vRaw.setTextColor(g.rawUsable ? ui.good : ui.text);
         int rl = m.receiverLeap(), table = TimeMath.gpsMinusUtc(utcMs / 1000);
