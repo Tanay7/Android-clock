@@ -310,6 +310,9 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
             try {
                 long present = fd.getPreferredFrameTimeline().getExpectedPresentationTimeNanos();
                 long target = present + (SystemClock.elapsedRealtimeNanos() - System.nanoTime()); // monotonic → boot clock
+                // the frame stays on screen for one refresh: draw the time of its middle, which halves
+                // the average error of what is seen
+                target += framePeriodNs(fd) / 2;
                 if (target > now && target - now < 250 * MS) at = target;
             } catch (RuntimeException ignored) {
                 // no frame timeline: draw for now
@@ -320,6 +323,17 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         if (now == lastNow) handler.postDelayed(nextFrame, 16);
         else Choreographer.getInstance().postVsyncCallback(vsync);
         lastNow = now;
+    }
+
+    /** How long one frame stays on screen: the spacing of the display's next frame times. */
+    private long framePeriodNs(Choreographer.FrameData fd) {
+        Choreographer.FrameTimeline[] t = fd.getFrameTimelines();
+        if (t != null && t.length >= 2) {
+            long p = t[1].getExpectedPresentationTimeNanos() - t[0].getExpectedPresentationTimeNanos();
+            if (p > MS && p < 100 * MS) return p;
+        }
+        float hz = getDisplay() == null ? 60 : getDisplay().getRefreshRate();
+        return Math.round(1e9 / (hz > 1 ? hz : 60));
     }
 
     void frame(long at, long now) {
