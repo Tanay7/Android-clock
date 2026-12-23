@@ -3,7 +3,10 @@ package io.github.tanay7.clock.ui;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.text.Editable;
+import android.text.SpannableString;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -14,10 +17,12 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
+import io.github.tanay7.clock.core.DstInfo;
 import io.github.tanay7.clock.core.TimeMath;
 
 /** Every IANA zone in the phone's tz database, searchable by name, abbreviation or offset. */
@@ -29,61 +34,83 @@ final class ZonePicker {
 
     private ZonePicker() {}
 
-    static void show(Context c, Ui hud, String title, Picked picked) {
+    /** One zone: its id and offset, its abbreviation once known, and the text searched. */
+    private static final class Zone {
+        final String id, offset;
+        volatile String abbreviation = "";
+        volatile String search;
+
+        Zone(String id, long now) {
+            this.id = id;
+            offset = "UTC" + TimeMath.offset(TimeZone.getTimeZone(id).getOffset(now));
+            index();
+        }
+
+        /** Offsets are found with and without the leading zero: "+05:30", "+5:30". */
+        void index() {
+            search = (id.replace('_', ' ') + " " + offset + " " + offset.replaceFirst("([+-])0", "$1") + " " + abbreviation).toLowerCase(Locale.ROOT);
+        }
+    }
+
+    static AlertDialog show(Context c, Ui ui, String title, Picked picked) {
         long now = System.currentTimeMillis();
         String[] ids = TimeZone.getAvailableIDs();
         Arrays.sort(ids);
-        final List<String[]> all = new ArrayList<>(ids.length); // id, offset, abbreviation, search text
-        for (String id : ids) {
-            TimeZone tz = TimeZone.getTimeZone(id);
-            boolean dst = tz.inDaylightTime(new java.util.Date(now));
-            String off = "UTC" + TimeMath.offset(tz.getOffset(now)), ab = io.github.tanay7.clock.core.DstInfo.abbreviation(tz, dst);
-            all.add(new String[]{id, off, ab, (id + " " + off + " " + ab).toLowerCase(Locale.ROOT).replace('_', ' ')});
-        }
-        final List<String[]> shown = new ArrayList<>(all);
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(hud.dp(16), hud.dp(8), hud.dp(16), 0);
+        final List<Zone> all = new ArrayList<>(ids.length);
+        for (String id : ids) all.add(new Zone(id, now));
+        final List<Zone> shown = new ArrayList<>(all);
+        LinearLayout box = ui.column();
+        box.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0);
         EditText q = new EditText(c);
         q.setHint("Search: city, region, IST, +05:30…");
         q.setSingleLine(true);
-        
         box.addView(q);
         ListView list = new ListView(c);
-        box.addView(list, new LinearLayout.LayoutParams(-1, Math.min(hud.dp(420), c.getResources().getDisplayMetrics().heightPixels / 2)));
+        box.addView(list, new LinearLayout.LayoutParams(Ui.MATCH, Math.min(ui.dp(420), c.getResources().getDisplayMetrics().heightPixels / 2)));
         BaseAdapter adapter = new BaseAdapter() {
             @Override public int getCount() { return shown.size(); }
             @Override public Object getItem(int i) { return shown.get(i); }
             @Override public long getItemId(int i) { return i; }
             @Override public View getView(int i, View v, ViewGroup parent) {
-                TextView t = v instanceof TextView ? (TextView) v : hud.text("", 15, hud.text, false);
-                t.setPadding(0, hud.dp(10), 0, hud.dp(10));
-                String[] z = shown.get(i);
-                String[] z2 = z;
-                android.text.SpannableString s = new android.text.SpannableString(z2[0].replace('_', ' ') + "\n" + z2[1] + "  " + z2[2]);
-                int nl = s.toString().indexOf('\n');
-                s.setSpan(new android.text.style.ForegroundColorSpan(hud.text2), nl, s.length(), 0);
-                s.setSpan(new android.text.style.RelativeSizeSpan(0.85f), nl, s.length(), 0);
+                TextView t = v instanceof TextView ? (TextView) v : ui.text("", 15, ui.text, false);
+                t.setPadding(0, ui.dp(10), 0, ui.dp(10));
+                Zone z = shown.get(i);
+                SpannableString s = new SpannableString(z.id.replace('_', ' ') + "\n" + z.offset + "  " + z.abbreviation);
+                s.setSpan(new ForegroundColorSpan(ui.text2), z.id.length(), s.length(), 0);
+                s.setSpan(new RelativeSizeSpan(0.85f), z.id.length(), s.length(), 0);
                 t.setText(s);
                 return t;
             }
         };
         list.setAdapter(adapter);
+        Runnable filter = () -> {
+            String needle = q.getText().toString().trim().toLowerCase(Locale.ROOT).replace('_', ' ').replace('\u2212', '-');
+            shown.clear();
+            for (Zone z : all) if (z.search.contains(needle)) shown.add(z);
+            adapter.notifyDataSetChanged();
+        };
         q.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int d) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int d) {}
             @Override public void afterTextChanged(Editable e) {
-                String needle = e.toString().trim().toLowerCase(Locale.ROOT).replace('_', ' ');
-                shown.clear();
-                for (String[] z : all) if (needle.isEmpty() || z[3].contains(needle)) shown.add(z);
-                adapter.notifyDataSetChanged();
+                filter.run();
             }
         });
         AlertDialog d = new AlertDialog.Builder(c).setTitle(title).setView(box).setNegativeButton("Cancel", null).create();
         list.setOnItemClickListener((p, v, i, id) -> {
-            picked.zone(shown.get(i)[0]);
+            picked.zone(shown.get(i).id);
             d.dismiss();
         });
         d.show();
+        // names take a while for some 600 zones: the list is up first
+        new Thread(() -> {
+            for (Zone z : all) {
+                TimeZone tz = TimeZone.getTimeZone(z.id);
+                z.abbreviation = DstInfo.abbreviation(tz, tz.inDaylightTime(new Date(now)));
+                z.index();
+            }
+            list.post(filter);
+        }, "zone-names").start();
+        return d;
     }
 }

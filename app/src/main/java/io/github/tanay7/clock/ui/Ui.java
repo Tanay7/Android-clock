@@ -176,15 +176,6 @@ final class Ui {
         return v;
     }
 
-    View divider(LinearLayout card) {
-        View v = new View(c);
-        v.setBackgroundColor(outline);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, Math.max(1, dp(1)));
-        lp.setMargins(0, dp(6), 0, dp(6));
-        card.addView(v, lp);
-        return v;
-    }
-
     /** Sets text only when it changed (no relayout ten times a second for nothing). */
     static void set(TextView v, CharSequence s) {
         if (!TextUtils.equals(v.getText(), s)) v.setText(s);

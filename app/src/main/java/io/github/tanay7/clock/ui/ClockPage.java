@@ -14,14 +14,13 @@ import android.widget.TextView;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.TimeZone;
 
 import io.github.tanay7.clock.R;
 import io.github.tanay7.clock.core.ClockModel;
 import io.github.tanay7.clock.core.DstInfo;
 import io.github.tanay7.clock.core.TimeMath;
 
-/** The Clock screen: the precise local time, four chosen time zones and how good the time is. */
+/** The Clock screen: the precise time (UTC unless another zone is chosen), four more time zones and how good the time is. */
 final class ClockPage {
 
     private static final long DAY = TimeMath.MS_PER_DAY;
@@ -33,10 +32,12 @@ final class ClockPage {
     private final TextView zoneLine, dateLine, dstLine, srcLine, tipText, tipAction, statusTitle, statusSub, statusDot;
     private final LinearLayout tip;
     final TextView[][] cards = new TextView[4][4]; // city, time, info, relative
-    private final TimeZone[] zones = new TimeZone[4];
-    private SimpleDateFormat dateFmt;
-    private String dateZone = "";
-    private long lastDateSecond = Long.MIN_VALUE;
+    private final String[] ids = new String[4];
+    private final DstInfo[] zones = new DstInfo[4];
+    private final StringBuilder sb = new StringBuilder(16);
+    /** What the hero's zone and date lines were made for. */
+    private DstInfo shown;
+    private long shownDay;
 
     ClockPage(MainActivity a, Ui ui, boolean wide) {
         this.a = a;
@@ -73,7 +74,7 @@ final class ClockPage {
             col.addView(two);
         }
 
-        // hero: the time here
+        // hero: the top card
         LinearLayout hero = ui.column();
         hero.setBackgroundResource(R.drawable.bg_hero);
         hero.setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(18));
@@ -157,21 +158,15 @@ final class ClockPage {
         k.addView(info);
         k.addView(rel);
         k.setOnClickListener(v -> a.pickZone(slot));
-        k.setContentDescription("Time zone " + (slot + 1) + ", tap to change");
         cards[slot] = new TextView[]{city, time, info, rel};
         return k;
     }
 
     void loadZones() {
         for (int i = 0; i < 4; i++) {
-            String id = a.prefs.zone(i);
-            zones[i] = TimeZone.getTimeZone(id);
-            Ui.set(cards[i][0], city(id));
+            ids[i] = a.prefs.zone(i);
+            Ui.set(cards[i][0], Prefs.city(ids[i]));
         }
-    }
-
-    static String city(String id) {
-        return Prefs.city(id);
     }
 
     /** Every frame. */
@@ -179,14 +174,13 @@ final class ClockPage {
         big.set(Math.floorMod(localMs, DAY), a.h24, a.showMs);
     }
 
-    /** Ten times a second. */
-    void tick() {
+    /** As each second begins. */
+    void second() {
         long utcMs = a.utcMs;
-        TimeZone home = a.home;
         DstInfo dst = a.dst;
 
         // tip
-        String t = a.problem();
+        String t = a.problem;
         tip.setVisibility(t == null ? View.GONE : View.VISIBLE);
         if (t != null) {
             Ui.set(tipText, t);
@@ -194,68 +188,66 @@ final class ClockPage {
         }
 
         // hero
-        String place = city(home.getID());
-        Ui.set(zoneLine, place.equals("UTC") ? "UTC · Coordinated Universal Time"
-                : place + (dst.abbreviation.isEmpty() ? "" : " · " + dst.abbreviation) + " · UTC" + TimeMath.offset(dst.offsetMs));
-        long second = Math.floorDiv(utcMs, 1000);
-        if (second != lastDateSecond || !dateZone.equals(home.getID())) {
-            lastDateSecond = second;
-            if (!dateZone.equals(home.getID())) {
-                dateZone = home.getID();
-                dateFmt = new SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMMyyyy"), Locale.getDefault());
-                dateFmt.setTimeZone(home);
-            }
-            long days = Math.floorDiv(utcMs + dst.offsetMs, DAY);
+        long day = Math.floorDiv(utcMs + dst.offsetMs, DAY);
+        if (dst != shown || day != shownDay) {
+            shown = dst;
+            shownDay = day;
+            String place = Prefs.city(dst.zoneId);
+            Ui.set(zoneLine, place.equals("UTC") ? "UTC · Coordinated Universal Time"
+                    : place + (dst.abbreviation.isEmpty() ? "" : " · " + dst.abbreviation) + " · UTC" + TimeMath.offset(dst.offsetMs));
             int[] w = new int[2];
-            TimeMath.isoWeek(days, w);
-            Ui.set(dateLine, dateFmt.format(new Date(utcMs)) + " · week " + w[1]);
-            String change = dst.nextMs == null ? "" : " · " + (dst.inDst ? "ends " : dst.nextAfterMs > dst.nextBeforeMs ? "starts " : "changes ")
-                    + shortDate(dst.nextMs, home);
-            Ui.set(dstLine, dst.inDst ? "Daylight saving on" + change : dst.observesDst() ? "Standard time" + change : "No daylight saving");
+            TimeMath.isoWeek(day, w);
+            Ui.set(dateLine, date("EEEEdMMMMyyyy", utcMs) + " · week " + w[1]);
+            String change = dst.nextMs == null ? "" : dst.inDst && !dst.nextInDst ? " · ends " : !dst.inDst && dst.nextInDst ? " · starts "
+                    : " · UTC offset changes ";
+            if (dst.nextMs != null) change += date("dMMMyyyy", dst.nextMs);
+            Ui.set(dstLine, (dst.inDst ? "Daylight saving on" : dst.observesDst() ? "Standard time" : "No daylight saving") + change);
         }
-        int src = a.src;
-        Ui.set(srcLine, "● " + ClockModel.SRC_NAMES[src] + (Double.isNaN(a.unc) ? " · not synced" : " · ±" + TimeMath.duration(a.unc)));
 
-        // status card
+        // source and accuracy
+        boolean synced = a.model.synced();
+        String unc = synced ? "±" + TimeMath.duration(a.unc) : "";
+        Ui.set(srcLine, "● " + ClockModel.SRC_NAMES[a.src] + (synced ? " · " + unc : " · not synced"));
         statusDot.setTextColor(a.srcColor());
-        Ui.set(statusTitle, Double.isNaN(a.unc) ? "Not synced to satellites yet" : "Accurate to ±" + TimeMath.duration(a.unc));
+        Ui.set(statusTitle, synced ? "Accurate to " + unc : "Not synced to satellites yet");
         Ui.set(statusSub, a.engine.satUsed + " of " + a.engine.satCount + " satellites"
-                + (a.model.synced() ? " · synced " + TimeMath.duration(a.model.ageNs(a.el)) + " ago" : ""));
+                + (synced ? " · synced " + TimeMath.duration(Math.max(0, a.model.ageNs(a.el))) + " ago" : ""));
 
         // zones
-        long homeOff = dst.offsetMs, homeDays = Math.floorDiv(utcMs + homeOff, DAY);
-        StringBuilder sb = new StringBuilder(16);
         for (int i = 0; i < 4; i++) {
-            TimeZone z = zones[i];
-            long o = z.getOffset(utcMs), l = utcMs + o;
+            DstInfo z = zones[i];
+            if (z == null || !z.covers(ids[i], utcMs)) {
+                z = zones[i] = new DstInfo(ids[i], utcMs);
+                Ui.set(cards[i][2], (z.abbreviation.isEmpty() ? "" : z.abbreviation + " · ") + "UTC" + TimeMath.offset(z.offsetMs)
+                        + (z.inDst ? " · DST" : ""));
+            }
+            long local = utcMs + z.offsetMs, of = Math.floorMod(local, DAY);
             sb.setLength(0);
-            TimeMath.hms(sb, Math.floorMod(l, DAY), a.h24);
+            TimeMath.hms(sb, of, a.h24);
             if (a.h24) {
                 Ui.set(cards[i][1], sb.toString());
             } else {
                 int n = sb.length();
-                sb.append(Math.floorMod(l, DAY) < DAY / 2 ? " AM" : " PM");
+                sb.append(of < DAY / 2 ? " AM" : " PM");
                 SpannableString t12 = new SpannableString(sb);
                 t12.setSpan(new RelativeSizeSpan(0.55f), n, t12.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 Ui.set(cards[i][1], t12);
             }
-            boolean inDst = z.inDaylightTime(new Date(utcMs));
-            String ab = DstInfo.abbreviation(z, inDst);
-            Ui.set(cards[i][2], (ab.isEmpty() ? "" : ab + " · ") + "UTC" + TimeMath.offset(o) + (inDst ? " · DST" : ""));
-            long dd = Math.floorDiv(l, DAY) - homeDays;
-            String diff = o == homeOff ? "Same time" : (o > homeOff ? "+" : "−") + hours(Math.abs(o - homeOff));
-            Ui.set(cards[i][3], diff + (dd == 0 ? " · today" : dd > 0 ? " · tomorrow" : " · yesterday"));
+            long ahead = z.offsetMs - dst.offsetMs, days = Math.floorDiv(local, DAY) - day;
+            Ui.set(cards[i][3], (ahead == 0 ? "Same time" : (ahead > 0 ? "+" : "\u2212") + hours(Math.abs(ahead)))
+                    + (days == 0 ? " · today" : days > 0 ? " · tomorrow" : " · yesterday"));
         }
+    }
+
+    /** A date in the top card's zone, in the phone's language. */
+    private String date(String skeleton, long ms) {
+        SimpleDateFormat f = new SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton), Locale.getDefault());
+        f.setTimeZone(a.home);
+        return f.format(new Date(ms));
     }
 
     private static String hours(long ms) {
         long m = ms / 60_000;
         return m % 60 == 0 ? (m / 60) + " h" : (m / 60) + " h " + (m % 60) + " min";
-    }
-
-    private static String shortDate(long ms, TimeZone z) {
-        SimpleDateFormat f = new SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMMyyyy"), Locale.getDefault());
-        f.setTimeZone(z);
-        return f.format(new Date(ms));
     }
 }

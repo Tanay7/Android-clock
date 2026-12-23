@@ -3,6 +3,8 @@ package io.github.tanay7.clock.ui;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.TimeZone;
+
 /** Settings, kept on the phone only. */
 public final class Prefs {
 
@@ -29,13 +31,16 @@ public final class Prefs {
     /** Asks for the display's highest refresh rate: shorter frames, so the time seen is closer. */
     boolean maxHz() { return sp.getBoolean("maxHz", true); }
     int topMode() { return sp.getInt("topMode", TOP_UTC); }
-    String topZone() { return sp.getString("topZone", "UTC"); }
-    String gpsZone() { return sp.getString("gpsZone", ""); }
+    String topZone() { return known(sp.getString("topZone", "UTC"), "UTC"); }
+    /** The zone at the last GPS position, "" before the first. */
+    String gpsZone() { return known(sp.getString("gpsZone", ""), ""); }
     String sync() { return sp.getString("sync", ""); }
     int syncBoot() { return sp.getInt("syncBoot", -1); }
     int tab() { return sp.getInt("tab", 0); }
+    /** Whether the location permission has been asked for. */
+    boolean asked() { return sp.getBoolean("asked", false); }
 
-    /** "America/New_York" → "New York". */
+    /** "America/New_York" → "New York"; "Etc/GMT+9", which is nine hours behind UTC, → "UTC−9". */
     public static String city(String id) {
         // old names the phone may still use: Asia/Calcutta → Asia/Kolkata, Asia/Saigon → Asia/Ho_Chi_Minh
         try {
@@ -44,20 +49,22 @@ public final class Prefs {
         } catch (RuntimeException | LinkageError ignored) {
             // no ICU (plain JVM)
         }
-        if (id.equals("UTC") || id.startsWith("Etc/")) return id.replace("Etc/", "");
+        if (id.startsWith("Etc/")) id = id.substring(4);
+        if (id.startsWith("GMT+")) return "UTC\u2212" + id.substring(4);
+        if (id.startsWith("GMT-")) return "UTC+" + id.substring(4);
         return id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
     }
 
     public String zone(int slot) {
-        return sp.getString("zone" + slot, DEFAULT_ZONES[slot]);
+        return known(sp.getString("zone" + slot, DEFAULT_ZONES[slot]), DEFAULT_ZONES[slot]);
+    }
+
+    /** The id, or the other when this phone does not know it (it would silently show GMT). */
+    private static String known(String id, String other) {
+        return TimeZone.getTimeZone(id).getID().equals(id) ? id : other;
     }
 
     void put(String k, int v) { sp.edit().putInt(k, v).apply(); }
     void put(String k, boolean v) { sp.edit().putBoolean(k, v).apply(); }
     void put(String k, String v) { sp.edit().putString(k, v).apply(); }
-
-    /** Changes when anything that needs the screen rebuilt changes. */
-    String signature() {
-        return theme() + "/" + accent() + "/" + font();
-    }
 }

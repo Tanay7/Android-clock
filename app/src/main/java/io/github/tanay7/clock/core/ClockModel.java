@@ -1,11 +1,12 @@
 package io.github.tanay7.clock.core;
 
+import java.util.Arrays;
+
 /**
  * The disciplined clock. True UTC is kept as an offset from the phone's monotonic boot clock
  * ({@code SystemClock.elapsedRealtimeNanos}), which never jumps when the wall clock is set and keeps
- * counting in deep sleep. GNSS samples set the offset; between them the offset is carried forward
- * with the measured frequency error (drift) of the phone's crystal, so the time stays precise
- * offline long after the last satellite fix.
+ * counting in deep sleep. GNSS samples set the offset; between them it is carried forward with the
+ * measured rate error (drift) of the phone's crystal.
  *
  * <p>All times are nanoseconds; "elapsed" is the boot clock. Single-threaded (main looper).
  */
@@ -14,89 +15,192 @@ public final class ClockModel {
     public static final int SRC_SYSTEM = 0, SRC_RESTORED = 1, SRC_GNSS_FIX = 2, SRC_GNSS_RAW = 3;
     public static final String[] SRC_NAMES = {"Phone clock", "Holdover", "GPS fix", "GPS raw clock"};
 
-    /** Fix-time window: the largest offset of the last N fixes has the least reporting delay. */
+    // ---- position fixes
+    /** The best of this many fixes is used. */
     static final int FIX_WINDOW = 60;
+    /** Fixes this far from what is known are ignored; three in a row mean the receiver corrected its time. */
+    static final long FIX_STEP_NS = 500 * TimeMath.NS_PER_MS;
+    /** The least uncertainty assumed for a fix whose time stamp comes without one. */
+    static final double UNSTAMPED_NS = 10e6;
+    /** A fix may be reported this late, so a better clock may be this far ahead of it. */
+    static final long FIX_LATE_NS = 900 * TimeMath.NS_PER_MS;
+
+    // ---- raw clock filter
     /**
-     * Raw clock filter: white frequency noise of the phone's clock (1e-8 at 1 s, in ns²/s) and a
-     * random walk of its rate (2 ppb/√s, temperature; in (ns/s)²/s), with a prior on the rate of
-     * ±100 ppm until it is measured.
+     * The phone's clock as the filter sees it: white frequency noise (1e-8 at 1 s, in ns²/s), a random
+     * walk of its rate (2 ppb/√s, temperature; in (ns/s)²/s) and ±20 ppm (in (ns/s)²) until measured.
      */
-    static final double Q_PHASE = 100, Q_RATE = 4, RATE_PRIOR = 1e10;
-    /** The filter's rate is used for holdover once it is known to ±50 ppb. */
-    static final double RATE_KNOWN = 50;
-    /** One drift sample every 10 s, up to two hours. */
+    static final double Q_PHASE = 100, Q_RATE = 4, RATE_PRIOR = 4e8;
+    /** How many readings the noise is estimated from, and how many make that estimate usable. */
+    static final int NOISE_WINDOW = 31, NOISE_MIN = 10;
+    /** Differences up to this are never taken for a jump (ns). */
+    static final double GATE_MIN = 1000;
+    /** While raw readings are this recent, fixes are not used. */
+    static final long RAW_FRESH_NS = 5 * TimeMath.NS_PER_S;
+
+    // ---- drift
+    /** One sample of the fix clock every 10 s, up to two hours. */
     static final long DRIFT_STEP_NS = 10 * TimeMath.NS_PER_S;
     static final int DRIFT_MAX = 720;
-    /** Drift is trusted once its samples span five minutes. */
+    /** The least span of those samples for a drift. */
     static final long DRIFT_MIN_SPAN_NS = 300 * TimeMath.NS_PER_S;
-    /** A raw sample is preferred over fixes for this long. */
-    static final long RAW_FRESH_NS = 5 * TimeMath.NS_PER_S;
-    /** Assumed crystal error without a drift measurement, and the residual after one (ppm-ish). */
+    /** The drift counts as known once its standard error is below this (ns/s, so 0.3 ppm). */
+    static final double DRIFT_KNOWN_SD = 300;
+    /** Error growth assumed without a drift measurement, and with one (20 ppm, 1 ppm). */
     static final double FREE_RUN = 20e-6, TRACKED = 1e-6;
 
-    private int source = SRC_SYSTEM;
+    private int source;
     private long offsetNs;          // UTC unix ns − elapsed ns, at anchorNs
     private long anchorNs;          // elapsed of the last sync
-    private double uncNs;           // uncertainty at anchor
+    private double uncNs;           // uncertainty at the anchor
     private double drift;           // d(offset)/d(elapsed), dimensionless (1e-6 = 1 ppm)
-    private boolean driftKnown;
-    private int leap = -1;          // GPS − UTC reported by the receiver, -1 = from the table
+    private double driftSd;         // its standard error, ns/s
+    private boolean driftKnown, driftFromRaw;
+    private long driftAt;           // elapsed when it was measured
+    private int leap;               // GPS − UTC reported by the receiver, -1 = from the table
 
     private final long[] fixOffset = new long[FIX_WINDOW], fixAt = new long[FIX_WINDOW];
-    private int fixCount, fixNext;
-    private long lastRawNs = Long.MIN_VALUE / 2;
-    // raw clock Kalman filter: offset (kOff at boot-clock time kAt) and rate kRate (ns of offset per s)
+    private final double[] fixUnc = new double[FIX_WINDOW]; // NaN = not reported
+    private int fixCount, fixNext, fixSteps;
+
+    // Kalman filter: offset kOff at boot-clock time kAt, rate kRate (ns of offset per s), covariance
     private boolean kOn;
     private long kAt, kOff;
-    private double kRate, p00, p01, p11, kScatter;
-    private int kN, kReject, rDisc = Integer.MIN_VALUE;
+    private double kRate, p00, p01, p11;
+    private double kNoise;          // the least noise variance assumed since the filter (re)started
+    private int kN, kReject;
+    // the last two readings, and the size of the noise in recent ones
+    private int zCount;
+    private long z1, t1, z2, t2;
+    private final double[] noise = new double[NOISE_WINDOW], sorted = new double[NOISE_WINDOW];
+    private int noiseCount, noiseNext;
 
     private final long[] dAt = new long[DRIFT_MAX], dOff = new long[DRIFT_MAX];
     private int dCount, dHead;
 
-    /** A position fix: GNSS time of the fix (UTC ms) and the boot-clock time it was computed. */
-    public void addFix(long utcMs, long elapsedNs, double elapsedUncNs) {
-        long off = utcMs * TimeMath.NS_PER_MS - elapsedNs;
+    public ClockModel() {
+        reset();
+    }
+
+    /** Forgets everything. */
+    public void reset() {
+        source = SRC_SYSTEM;
+        offsetNs = anchorNs = 0;
+        uncNs = 0;
+        drift = 0;
+        driftSd = Double.POSITIVE_INFINITY;
+        driftKnown = driftFromRaw = false;
+        driftAt = 0;
+        leap = -1;
+        fixCount = fixNext = fixSteps = 0;
+        kOn = false;
+        zCount = noiseCount = noiseNext = 0;
+        dCount = dHead = 0;
+    }
+
+    // ------------------------------------------------------------------ position fixes
+
+    /**
+     * A position fix: its GNSS time (UTC ms), the boot-clock time it was stamped with and that stamp's
+     * uncertainty (0 or NaN when not reported: the stamp may then be made on arrival, so late).
+     */
+    public void addFix(long utcMs, long elapsedNs, double stampUncNs) {
+        long off = fixOffsetNs(utcMs, elapsedNs);
+        if (fixCount > 0 && elapsedNs <= fixAt[(fixNext + FIX_WINDOW - 1) % FIX_WINDOW]) return; // the same fix again
+        long expected = fixCount > 0 ? carried(bestFix(elapsedNs), elapsedNs) : source != SRC_SYSTEM ? offsetAt(elapsedNs) : off;
+        if (Math.abs(off - expected) > FIX_STEP_NS) {
+            if (++fixSteps < 3) return;
+            fixCount = 0; // the receiver's time really changed (e.g. it learnt a leap second)
+            dCount = 0;
+        }
+        fixSteps = 0;
         fixOffset[fixNext] = off;
         fixAt[fixNext] = elapsedNs;
+        fixUnc[fixNext] = stampUncNs > 0 ? stampUncNs : Double.NaN;
         fixNext = (fixNext + 1) % FIX_WINDOW;
         if (fixCount < FIX_WINDOW) fixCount++;
-        if (elapsedNs - lastRawNs < RAW_FRESH_NS && source == SRC_GNSS_RAW) return; // raw is better
-        // Delay between the fix and its timestamp only makes the offset smaller: take the largest,
-        // each carried to now with the drift so the window does not blur it.
-        long best = Long.MIN_VALUE;
-        for (int i = 0; i < fixCount; i++) {
-            long carried = fixOffset[i] + Math.round(drift * (elapsedNs - fixAt[i]));
-            if (carried > best) best = carried;
+        if (source == SRC_GNSS_RAW && elapsedNs - anchorNs < RAW_FRESH_NS) return;
+
+        int b = bestFix(elapsedNs);
+        long best = carried(b, elapsedNs);
+        double unc = fixUnc[b];
+        if (Double.isNaN(unc)) {
+            double late = 0;
+            for (int k = 1; k <= fixCount; k++) late += best - carried((fixNext - k + FIX_WINDOW) % FIX_WINDOW, elapsedNs);
+            unc = Math.max(UNSTAMPED_NS, 2 * late / fixCount);
         }
-        // Location time has millisecond resolution (truncated): centre it, ±0.5 ms
-        set(SRC_GNSS_FIX, best + TimeMath.NS_PER_MS / 2, elapsedNs, Math.max(TimeMath.NS_PER_MS, elapsedUncNs),
-                fixCount == FIX_WINDOW); // a part-filled window is biased early: no drift samples yet
+        unc = Math.max(TimeMath.NS_PER_MS, unc) + growth() * (elapsedNs - fixAt[b]);
+        if (source != SRC_SYSTEM && source != SRC_GNSS_FIX) {
+            // holdover from a better clock stays in use until a fix is better, unless they disagree
+            double held = uncertaintyNs(elapsedNs);
+            long diff = best - offsetAt(elapsedNs);
+            if (held < unc && diff < 3 * (held + unc) && diff > -FIX_LATE_NS) return;
+        }
+        set(SRC_GNSS_FIX, best, elapsedNs, unc);
+        if (fixCount == FIX_WINDOW) addDriftSample(elapsedNs, best); // a part-filled window is still biased
     }
 
     /**
-     * A raw GNSS clock reading: UTC Unix ns at an elapsed time, with its uncertainty. A Kalman filter
-     * follows the offset between UTC and the boot clock and the boot clock's rate error, so every
-     * reading since the receiver's last clock discontinuity counts, weighted by how well the phone's
-     * clock can have held since. The noise assumed for the readings is never less than the scatter
-     * actually seen, and isolated jumps (over 10σ) are ignored.
+     * UTC − boot clock from a fix. Milliseconds are truncated, so they are centred, unless the fix is on
+     * a whole tenth of a second: then it was most likely made at exactly that time.
      */
-    public void addRaw(long unixNs, long elapsedNs, double uncNs, int receiverLeap, int discontinuity) {
-        lastRawNs = elapsedNs;
-        leap = receiverLeap;
+    private static long fixOffsetNs(long utcMs, long elapsedNs) {
+        return utcMs * TimeMath.NS_PER_MS - elapsedNs + (utcMs % 100 == 0 ? 0 : TimeMath.NS_PER_MS / 2);
+    }
+
+    /**
+     * The least-delayed fix. A late stamp only makes the offset smaller, so that is the largest offset,
+     * each carried to now and less what the phone's clock may have drifted since.
+     */
+    private int bestFix(long nowNs) {
+        int best = -1;
+        double top = 0;
+        long ref = fixOffset[(fixNext + FIX_WINDOW - 1) % FIX_WINDOW];
+        for (int k = 1; k <= fixCount; k++) {
+            int i = (fixNext - k + FIX_WINDOW) % FIX_WINDOW;
+            double v = (carried(i, nowNs) - ref) - growth() * (nowNs - fixAt[i]);
+            if (best < 0 || v > top) {
+                best = i;
+                top = v;
+            }
+        }
+        return best;
+    }
+
+    private long carried(int i, long nowNs) {
+        return fixOffset[i] + Math.round(drift * (nowNs - fixAt[i]));
+    }
+
+    // ------------------------------------------------------------------ raw GNSS clock
+
+    /**
+     * A raw GNSS clock reading: UTC Unix ns at an elapsed time, with the uncertainty the receiver
+     * claims and its GPS − UTC (-1 when the table was used). A Kalman filter follows the offset between
+     * UTC and the boot clock and the boot clock's rate error, so every reading counts, weighted by how
+     * well the phone's clock can have held since.
+     *
+     * <p>The noise of the readings is measured, not taken from the receiver. Averaging removes that
+     * noise only: if the receiver claims a much larger uncertainty than the noise seen, the rest may be
+     * a constant error and stays in the uncertainty shown. Isolated jumps (over 10σ) are ignored;
+     * three in a row restart the filter.
+     */
+    public void addRaw(long unixNs, long elapsedNs, double claimedNs, int receiverLeap) {
+        if (zCount > 0 && elapsedNs <= t1) return; // stale or repeated
         long z = unixNs - elapsedNs;
-        double r = Math.max(1, uncNs);
-        r *= r;
-        if (kOn && discontinuity == rDisc) {
-            if (elapsedNs <= kAt) return; // stale or repeated
+        watchNoise(z, elapsedNs);
+        leap = receiverLeap;
+        double claimed = Math.max(1, claimedNs * claimedNs), seen = noiseVariance();
+        boolean measured = noiseCount >= NOISE_MIN;
+        double r = measured ? Math.max(1, seen) : Math.max(claimed, seen);
+        // once the noise is measured: if far too little was assumed so far, start again
+        if (kOn && !(noiseCount == NOISE_MIN && r > 4 * kNoise)) {
+            kNoise = Math.min(kNoise, r);
             double dt = (elapsedNs - kAt) / 1e9;
             long pred = kOff + Math.round(kRate * dt);
             double a00 = p00 + 2 * dt * p01 + dt * dt * p11 + Q_PHASE * dt + Q_RATE * dt * dt * dt / 3;
             double a01 = p01 + dt * p11 + Q_RATE * dt * dt / 2, a11 = p11 + Q_RATE * dt;
-            double y = z - pred, rEff = Math.max(r, kScatter), s = a00 + rEff;
-            if (kN < 5 || y * y <= 100 * s) {
-                kReject = 0;
-                kScatter += 0.05 * (y * y - a00 - kScatter); // the readings' own noise, as seen
+            double y = z - pred, s = a00 + r;
+            if (y * y <= Math.max(GATE_MIN * GATE_MIN, 100 * s)) {
                 double k0 = a00 / s, k1 = a01 / s;
                 kOff = pred + Math.round(k0 * y);
                 kRate += k1 * y;
@@ -105,69 +209,120 @@ public final class ClockModel {
                 p11 = a11 - k1 * a01;
                 kAt = elapsedNs;
                 kN++;
-                boolean rateKnown = kN >= 30 && Math.sqrt(p11) < RATE_KNOWN;
-                if (rateKnown) {
+                kReject = 0;
+                if (measured) {
                     drift = kRate / 1e9;
-                    driftKnown = true;
+                    driftSd = Math.sqrt(p11);
+                    driftAt = elapsedNs;
+                    driftFromRaw = true;
+                    driftKnown = driftSd < DRIFT_KNOWN_SD;
                 }
-                double unc = Math.min(uncNs * Math.sqrt(rEff / r), 2 * Math.sqrt(p00));
-                set(SRC_GNSS_RAW, kOff, elapsedNs, unc, !rateKnown);
+                set(SRC_GNSS_RAW, kOff, elapsedNs,
+                        measured ? Math.sqrt(Math.min(r, 4 * p00) + Math.max(0, claimed - 2 * seen)) : Math.sqrt(r));
                 return;
             }
-            if (++kReject < 3) return; // a glitch: ignore it
-            // three jumps in a row: the clock really moved, start again
-        }
-        // first reading, or the receiver's clock restarted: start from this reading, keeping a
-        // rate that is already known (the phone's clock did not change)
-        boolean keepRate = kOn && Math.sqrt(p11) < 1000;
-        if (!keepRate) {
-            kRate = driftKnown ? drift * 1e9 : 0;
-            p11 = driftKnown ? 1e6 : RATE_PRIOR;
+            if (++kReject < 3) return; // a glitch
+            if (kN < NOISE_MIN) driftKnown = false; // restarting again so soon: the drift must be wrong
         }
         kOn = true;
-        rDisc = discontinuity;
         kAt = elapsedNs;
         kOff = z;
-        p00 = r;
+        if (!driftKnown) {
+            drift = 0;
+            driftSd = Math.sqrt(RATE_PRIOR);
+        }
+        kRate = drift * 1e9;
+        kNoise = p00 = r;
         p01 = 0;
-        kScatter = r;
+        p11 = driftKnown ? 1e6 : RATE_PRIOR; // a known drift may have changed by 1 ppm
         kN = 1;
         kReject = 0;
-        set(SRC_GNSS_RAW, z, elapsedNs, uncNs, false);
+        set(SRC_GNSS_RAW, z, elapsedNs, Math.sqrt(r));
     }
 
     /**
-     * A GNSS time known from before this app ran (the receiver's last fix, from any app): used only
-     * while nothing better is known, as holdover from that moment.
+     * Notes how far a reading is from the line through the two before it. That does not depend on the
+     * offset, the rate or the filter, only on the noise of the three readings.
      */
-    public boolean seed(long utcMs, long elapsedNs, long elapsedNowNs) {
+    private void watchNoise(long z, long t) {
+        if (zCount == 2) {
+            double a = (t1 - t2) / 1e9, b = (t - t1) / 1e9, q = b / a;
+            if (a < 10 && b < 10 && q < 3) {
+                noise[noiseNext] = Math.abs((z - z1) - q * (z1 - z2)) / Math.sqrt(1 + (1 + q) * (1 + q) + q * q);
+                noiseNext = (noiseNext + 1) % NOISE_WINDOW;
+                if (noiseCount < NOISE_WINDOW) noiseCount++;
+            }
+        } else {
+            zCount++;
+        }
+        z2 = z1;
+        t2 = t1;
+        z1 = z;
+        t1 = t;
+    }
+
+    /** The variance of the readings' noise, from its median so that glitches do not count; 0 if unknown. */
+    private double noiseVariance() {
+        if (noiseCount == 0) return 0;
+        System.arraycopy(noise, 0, sorted, 0, noiseCount);
+        Arrays.sort(sorted, 0, noiseCount);
+        double sd = sorted[noiseCount / 2] / 0.6745; // the median of |x| for a normal x of sd 1
+        return sd * sd;
+    }
+
+    // ------------------------------------------------------------------ holdover from before
+
+    /**
+     * A GNSS time known from before this app ran (the receiver's last fix, from any app): used only
+     * when nothing better is known, as holdover from that moment. One fix cannot be checked, so a sync
+     * kept from many wins when they disagree.
+     */
+    public boolean seed(long utcMs, long elapsedNs, double stampUncNs, long elapsedNowNs) {
         if (elapsedNs <= 0 || elapsedNs > elapsedNowNs) return false;
-        double unc = TimeMath.NS_PER_MS + (elapsedNowNs - elapsedNs) * FREE_RUN;
-        if (source != SRC_SYSTEM && uncertaintyNs(elapsedNowNs) <= unc) return false;
-        source = SRC_RESTORED;
-        offsetNs = utcMs * TimeMath.NS_PER_MS + TimeMath.NS_PER_MS / 2 - elapsedNs;
-        anchorNs = elapsedNs;
-        uncNs = TimeMath.NS_PER_MS;
+        double unc = stampUncNs > 0 ? Math.max(TimeMath.NS_PER_MS, stampUncNs) : UNSTAMPED_NS;
+        long off = fixOffsetNs(utcMs, elapsedNs);
+        if (source != SRC_SYSTEM && (uncertaintyNs(elapsedNowNs) <= unc + growth() * (elapsedNowNs - elapsedNs)
+                || Math.abs(off - offsetAt(elapsedNs)) > FIX_STEP_NS)) return false;
+        set(SRC_RESTORED, off, elapsedNs, unc);
         return true;
     }
 
-    private void set(int src, long off, long at, double unc, boolean driftSample) {
+    /** The anchor and drift as text; valid only within the same boot (the caller adds the boot count). */
+    public String save() {
+        if (source == SRC_SYSTEM) return "";
+        return offsetNs + "," + anchorNs + "," + uncNs + "," + drift + "," + driftKnown;
+    }
+
+    /** Restores a saved anchor as holdover, unless it is damaged or from after now (the phone restarted). */
+    public boolean restore(String s, long elapsedNowNs) {
+        try {
+            String[] p = s.split(",");
+            long off = Long.parseLong(p[0]), at = Long.parseLong(p[1]);
+            double unc = Double.parseDouble(p[2]), d = Double.parseDouble(p[3]);
+            boolean known = Boolean.parseBoolean(p[4]);
+            if (at < 0 || at > elapsedNowNs || !(unc >= 0 && unc < 1e15) || !(Math.abs(d) <= 500e-6)) return false;
+            reset();
+            drift = d;
+            driftKnown = known;
+            if (known) driftSd = DRIFT_KNOWN_SD;
+            set(SRC_RESTORED, off, at, unc);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ drift from fixes
+
+    private void set(int src, long off, long at, double unc) {
         source = src;
         offsetNs = off;
         anchorNs = at;
         uncNs = unc;
-        if (driftSample) addDriftSample(at, off);
     }
 
     private void addDriftSample(long at, long off) {
-        if (dCount > 0) {
-            int last = (dHead + dCount - 1) % DRIFT_MAX;
-            if (at - dAt[last] < DRIFT_STEP_NS) return;
-            if (at < dAt[last]) { // the boot clock went back: a reboot, start again
-                dCount = 0;
-                driftKnown = false;
-            }
-        }
+        if (dCount > 0 && at - dAt[(dHead + dCount - 1) % DRIFT_MAX] < DRIFT_STEP_NS) return;
         int i = (dHead + dCount) % DRIFT_MAX;
         if (dCount == DRIFT_MAX) dHead = (dHead + 1) % DRIFT_MAX;
         else dCount++;
@@ -176,26 +331,35 @@ public final class ClockModel {
         fitDrift();
     }
 
-    /** Least-squares slope of offset against elapsed time. */
+    /** Least-squares slope of offset against elapsed time, used when it is better than what is known. */
     private void fitDrift() {
-        if (dCount < 3) return;
         long t0 = dAt[dHead], o0 = dOff[dHead];
-        double sx = 0, sy = 0, sxx = 0, sxy = 0;
+        if (dCount < 3 || dAt[(dHead + dCount - 1) % DRIFT_MAX] - t0 < DRIFT_MIN_SPAN_NS) return;
+        double n = dCount, sx = 0, sy = 0;
         for (int k = 0; k < dCount; k++) {
             int i = (dHead + k) % DRIFT_MAX;
-            double x = (dAt[i] - t0) / 1e9, y = (dOff[i] - o0);
-            sx += x;
-            sy += y;
+            sx += (dAt[i] - t0) / 1e9;
+            sy += dOff[i] - o0;
+        }
+        double mx = sx / n, my = sy / n, sxx = 0, sxy = 0, syy = 0;
+        for (int k = 0; k < dCount; k++) {
+            int i = (dHead + k) % DRIFT_MAX;
+            double x = (dAt[i] - t0) / 1e9 - mx, y = (dOff[i] - o0) - my;
             sxx += x * x;
             sxy += x * y;
+            syy += y * y;
         }
-        double n = dCount, den = n * sxx - sx * sx;
-        long span = dAt[(dHead + dCount - 1) % DRIFT_MAX] - t0;
-        if (den <= 0 || span < DRIFT_MIN_SPAN_NS) return;
-        double slope = (n * sxy - sx * sy) / den / 1e9; // ns per ns
-        if (Math.abs(slope) > 500e-6) return; // not a crystal: a clock step, ignore
-        drift = slope;
+        double slope = sxy / sxx; // ns per s
+        double sd = Math.sqrt(Math.max(0, syy - slope * sxy) / (n - 2) / sxx);
+        if (Math.abs(slope) > 500e3 || sd > DRIFT_KNOWN_SD) return;
+        long now = dAt[(dHead + dCount - 1) % DRIFT_MAX];
+        // the raw clock's drift is better at first, but less certain as time passes
+        if (driftKnown && driftFromRaw && sd * sd > driftSd * driftSd + Q_RATE * (now - driftAt) / 1e9) return;
+        drift = slope / 1e9;
+        driftSd = sd;
+        driftAt = now;
         driftKnown = true;
+        driftFromRaw = false;
     }
 
     // ------------------------------------------------------------------ reading
@@ -204,17 +368,24 @@ public final class ClockModel {
         return source != SRC_SYSTEM;
     }
 
-    /** UTC Unix nanoseconds at a boot-clock time, or the phone's own clock when never synced. */
-    public long utcNanos(long elapsedNs, long systemOffsetNs) {
-        if (source == SRC_SYSTEM) return elapsedNs + systemOffsetNs;
-        return elapsedNs + offsetNs + Math.round(drift * (elapsedNs - anchorNs));
+    private long offsetAt(long elapsedNs) {
+        return offsetNs + Math.round(drift * (elapsedNs - anchorNs));
     }
 
-    /** Estimated uncertainty (one sigma-ish) at a boot-clock time, NaN when not synced. */
+    /** UTC Unix nanoseconds at a boot-clock time, or the phone's own clock when never synced. */
+    public long utcNanos(long elapsedNs, long systemOffsetNs) {
+        return elapsedNs + (source == SRC_SYSTEM ? systemOffsetNs : offsetAt(elapsedNs));
+    }
+
+    /** How fast the error may grow without a sync, dimensionless. */
+    private double growth() {
+        return driftKnown ? TRACKED : Math.min(FREE_RUN, Math.max(TRACKED, 2e-9 * driftSd));
+    }
+
+    /** Estimated uncertainty at a boot-clock time, NaN when not synced. */
     public double uncertaintyNs(long elapsedNs) {
         if (source == SRC_SYSTEM) return Double.NaN;
-        double age = Math.abs(elapsedNs - anchorNs);
-        return uncNs + age * (driftKnown ? TRACKED : FREE_RUN);
+        return uncNs + Math.abs(elapsedNs - anchorNs) * growth();
     }
 
     /** The source, holdover when the last sync is older than 3 s. */
@@ -237,46 +408,5 @@ public final class ClockModel {
 
     public int receiverLeap() {
         return leap;
-    }
-
-    public long anchorNs() {
-        return anchorNs;
-    }
-
-    public void reset() {
-        source = SRC_SYSTEM;
-        drift = 0;
-        driftKnown = false;
-        dCount = fixCount = 0;
-        kOn = false;
-        leap = -1;
-    }
-
-    // ------------------------------------------------------------------ keeping it across app restarts
-
-    /** The anchor and drift as text; valid only within the same boot (the caller adds the boot count). */
-    public String save() {
-        if (source == SRC_SYSTEM) return "";
-        return offsetNs + "," + anchorNs + "," + uncNs + "," + drift + "," + driftKnown;
-    }
-
-    /** Restores a saved anchor as holdover, if the boot clock has not gone back since. */
-    public boolean restore(String s, long elapsedNowNs) {
-        try {
-            String[] p = s.split(",");
-            long at = Long.parseLong(p[1]);
-            if (at > elapsedNowNs) return false;
-            source = SRC_RESTORED;
-            offsetNs = Long.parseLong(p[0]);
-            anchorNs = at;
-            uncNs = Double.parseDouble(p[2]);
-            drift = Double.parseDouble(p[3]);
-            driftKnown = Boolean.parseBoolean(p[4]);
-            dCount = 0;
-            addDriftSample(at, offsetNs);
-            return true;
-        } catch (RuntimeException e) {
-            return false;
-        }
     }
 }

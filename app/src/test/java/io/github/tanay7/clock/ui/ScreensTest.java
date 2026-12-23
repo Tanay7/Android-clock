@@ -56,8 +56,11 @@ public class ScreensTest {
     /** GPS time and the boot clock at the last simulated measurement. */
     private long skyUtcNs, skyEl;
 
+    private java.util.function.LongSupplier savedClock;
+
     @Before
     public void setUp() {
+        savedClock = MainActivity.wallNs;
         savedZone = TimeZone.getDefault();
         TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"));
         GnssEngine.reset();
@@ -69,15 +72,15 @@ public class ScreensTest {
         ShadowSystemClock.advanceBy(Duration.ofMinutes(20)); // a phone that has been on a while
         new Prefs(app).put("topMode", Prefs.TOP_DEVICE); // the default, UTC, has its own test
         // the phone's own clock: 37 ms fast
-        final long bootAtWall = TRUE_MS + 37 - SystemClock.elapsedRealtime();
-        MainActivity.wallMs = () -> bootAtWall + SystemClock.elapsedRealtime();
+        final long wall = (TRUE_MS + 37) * TimeMath.NS_PER_MS - SystemClock.elapsedRealtimeNanos();
+        MainActivity.wallNs = () -> wall + SystemClock.elapsedRealtimeNanos();
     }
 
     @After
     public void tearDown() {
         GnssEngine.reset();
         TimeZone.setDefault(savedZone);
-        MainActivity.wallMs = System::currentTimeMillis;
+        MainActivity.wallNs = savedClock;
     }
 
     private static void idle() {
@@ -97,7 +100,7 @@ public class ScreensTest {
         skyEl = el;
         for (int k = 0; k < 40; k++) {
             long at = el - (39 - k) * TimeMath.NS_PER_S;
-            e.model.addRaw(trueNow - (el - at), at, 18, 18, 0);
+            e.model.addRaw(trueNow - (el - at), at, 18, 18);
             e.model.addFix((trueNow - (el - at)) / TimeMath.NS_PER_MS - 3, at, 0);
         }
         Location l = new Location("gps");
@@ -110,11 +113,9 @@ public class ScreensTest {
         l.setElapsedRealtimeNanos(el);
         e.fix = l;
         e.fixElapsedNs = el;
-        e.running = e.providerOn = e.rawSeen = e.rawUsable = true;
+        e.running = e.providerOn = e.rawUsable = true;
         e.rawNote = "locked";
-        e.rawBiasUncNs = 14;
-        e.discontinuities = 0;
-        e.leapFromReceiver = 18;
+        e.rawUncNs = 14;
         e.ttffMs = 4210;
         e.startedElapsedNs = el - 45 * TimeMath.NS_PER_S;
         int[] types = {1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 6, 6, 6, 6, 5, 5, 5, 5, 4, 2, 7, 1};
@@ -139,14 +140,16 @@ public class ScreensTest {
     }
 
     static void shot(Activity a, String name) {
-        if (System.getenv("SCREENSHOTS") == null) return;
+        if (System.getenv("SCREENSHOTS") != null) save(draw(a), name);
+    }
+
+    static Bitmap draw(Activity a) {
         idle();
         View root = a.getWindow().getDecorView();
-        int w = root.getWidth(), h = root.getHeight();
-        if (w <= 0 || h <= 0) return;
-        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        assertTrue("laid out", root.getWidth() > 0 && root.getHeight() > 0);
+        Bitmap b = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(b));
-        save(b, name);
+        return b;
     }
 
     static void save(Bitmap b, String name) {
@@ -196,11 +199,11 @@ public class ScreensTest {
         assertTrue("source", has(a, "GPS raw clock"));
         assertTrue("accuracy", has(a, "Accurate to"));
         assertEquals("America/Los_Angeles", a.home.getID());
-        // the satellites' time, not the phone's (37 ms fast), at most one frame ahead
+        // the satellites' time, not the phone's (37 ms fast), from the last frame
         long gps = skyUtcNs + (a.el - skyEl);
         assertEquals(gps, a.utcNs, 50_000);
         long ahead = a.el - SystemClock.elapsedRealtimeNanos();
-        assertTrue("lead " + ahead, ahead >= 0 && ahead < 100 * TimeMath.NS_PER_MS);
+        assertTrue("lead " + ahead, a.leadNs >= 0 && ahead > -20 * TimeMath.NS_PER_MS && ahead < 100 * TimeMath.NS_PER_MS);
         assertTrue(clockText(a).startsWith("09:41:2"));
         shot(a, size + "-1-clock");
         a.show(1);
@@ -329,7 +332,7 @@ public class ScreensTest {
         ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
         run(200);
         MainActivity a = ctl.get();
-        assertTrue(has(a, "Allow location"));
+        assertTrue(has(a, "Allow precise location"));
         assertEquals(ClockModel.SRC_SYSTEM, a.src);
         shot(a, "no-permission");
     }

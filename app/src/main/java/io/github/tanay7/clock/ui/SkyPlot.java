@@ -105,8 +105,17 @@ final class SkyPlot extends View {
                 c.drawCircle(x, y, size, line);
             }
             label.setColor(Ui.alpha(hud.text2, 0xC0));
-            c.drawText(Integer.toString(g.svid[i]), x, y - size - hud.dp(3), label);
+            c.drawText(number(g.svid[i]), x, y - size - hud.dp(3), label);
         }
+    }
+
+    private static final String[] NUMBERS = new String[300];
+
+    /** A satellite number as text, kept: it is drawn on every frame. */
+    static String number(int n) {
+        if (n < 0 || n >= NUMBERS.length) return Integer.toString(n);
+        if (NUMBERS[n] == null) NUMBERS[n] = Integer.toString(n);
+        return NUMBERS[n];
     }
 
     /** Constellation colours from the theme. */
@@ -180,7 +189,7 @@ final class SignalBars extends View {
             c.drawRect(x, y, x + bw, bottom, bar);
             bar.setColor(Ui.alpha(hud.text, 0xD0));
             c.drawRect(x, y, x + bw, y + hud.dp(1.5f), bar);
-            if (slot >= hud.dp(12)) c.drawText(Integer.toString(g.svid[i]), x + bw / 2, bottom + hud.dp(10), label);
+            if (slot >= hud.dp(12)) c.drawText(SkyPlot.number(g.svid[i]), x + bw / 2, bottom + hud.dp(10), label);
         }
     }
 }

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Runs the unit and Robolectric tests without Android Studio or the Android SDK:
 #   scripts/test.sh                 all tests
-#   scripts/test.sh RepoTest        one class (simple name)
+#   scripts/test.sh CoreTest        one class (simple name)
 #   SCREENSHOTS=build/screenshots scripts/test.sh ScreensTest   also saves screenshots
 # Compiles the app with scripts/build-apks.sh --check, fetches JUnit and Robolectric with Maven
-# (from Maven Central) once, then runs JUnit. Robolectric runs the tests on Android 16 (SDK 36),
-# the newest it supports.
+# (from Maven Central) once, then runs JUnit. Robolectric runs the tests on Android 16 and 17 (see
+# app/src/test/resources/robolectric.properties).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -35,10 +35,10 @@ echo "Compiling tests…"
 rm -rf "$TEST/classes" "$TEST/stubs"
 mkdir -p "$TEST/classes" "$TEST/stubs"
 # androidx.test:monitor is only on Google's Maven: a few stand-in classes for what Robolectric calls
-javac --release 8 -proc:none -nowarn -encoding UTF-8 -cp "$ROOT/.tools/android.jar" -d "$TEST/stubs" \
+javac --release 17 -proc:none -nowarn -encoding UTF-8 -cp "$ROOT/.tools/android.jar" -d "$TEST/stubs" \
   $(find scripts/test-stubs -name '*.java') 2>&1 | grep -v -e JAVA_TOOL_OPTIONS -e _JAVA_OPTIONS || true
 CP="$OUT/classes:$TEST/stubs:$LIBS/*"
-javac --release 8 -proc:none -nowarn -encoding UTF-8 -cp "$CP:$ROOT/.tools/android.jar" -d "$TEST/classes" \
+javac --release 17 -proc:none -nowarn -encoding UTF-8 -cp "$CP:$ROOT/.tools/android.jar" -d "$TEST/classes" \
   $(find app/src/test/java -name '*.java') 2>&1 | grep -v -e JAVA_TOOL_OPTIONS -e _JAVA_OPTIONS || true
 [ -n "$(find "$TEST/classes" -name '*.class' -print -quit)" ] || { echo "Test compilation failed" >&2; exit 1; }
 cp -r app/src/test/resources/. "$TEST/classes/"

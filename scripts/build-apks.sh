@@ -90,7 +90,7 @@ sed "s|<manifest |<manifest package=\"$APP_ID\" |" "$SRC/AndroidManifest.xml" > 
 
 echo "Compiling Java…"
 LOG="$OUT/javac.log"
-if ! javac --release 8 -proc:none -nowarn -encoding UTF-8 -Xmaxerrs 500 -cp "$ANDROID_JAR" -d "$OUT/classes" \
+if ! javac --release 17 -proc:none -nowarn -encoding UTF-8 -Xmaxerrs 500 -cp "$ANDROID_JAR" -d "$OUT/classes" \
   $(find "$SRC/java" "$OUT/gen" -name '*.java') > "$LOG" 2>&1; then
   grep -v -e 'JAVA_TOOL_OPTIONS' -e '_JAVA_OPTIONS' "$LOG" >&2
   echo "javac failed" >&2

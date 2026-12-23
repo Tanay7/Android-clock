@@ -22,16 +22,16 @@ public final class ZoneFinder {
     private final String[] names;
     private final boolean[] known;
     private final int[] rowAt;
+    /** The last answer: fixes come every second, almost always from the same cell. */
+    private int lastCell = -1;
+    private Result last;
 
     public static final class Result {
         public final String zone;
-        /** True when the cell's own zone is not in this phone's tz database and a neighbour's was used. */
-        public final boolean nearby;
         public final boolean ocean;
 
-        Result(String zone, boolean nearby) {
+        Result(String zone) {
             this.zone = zone;
-            this.nearby = nearby;
             this.ocean = zone.startsWith("Etc/");
         }
     }
@@ -63,17 +63,21 @@ public final class ZoneFinder {
         }
     }
 
-    public int zoneCount() {
-        return names.length;
-    }
-
-    /** The zone at a position, or null if the grid has none there. */
+    /** The zone at a position, or null if the grid has none there or it is not a position. */
     public Result find(double lat, double lon) {
+        if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 360)) return null;
         int x = (int) Math.floor((lon + 180.0) / 360.0 * w), y = (int) Math.floor((90.0 - lat) / 180.0 * h);
         x = Math.floorMod(x, w);
         y = Math.max(0, Math.min(h - 1, y));
+        if (lastCell == y * w + x) return last;
+        last = find(x, y);
+        lastCell = y * w + x;
+        return last;
+    }
+
+    private Result find(int x, int y) {
         int z = cell(x, y);
-        if (z >= 0 && z < names.length && known[z]) return new Result(names[z], false);
+        if (z >= 0 && z < names.length && known[z]) return new Result(names[z]);
         // A zone newer than this phone's tz database (or a gap): the nearest cell with a known zone
         for (int r = 1; r <= 40; r++) {
             for (int dy = -r; dy <= r; dy++) {
@@ -82,7 +86,7 @@ public final class ZoneFinder {
                     int yy = y + dy;
                     if (yy < 0 || yy >= h) continue;
                     int n = cell(Math.floorMod(x + dx, w), yy);
-                    if (n >= 0 && n < names.length && known[n]) return new Result(names[n], true);
+                    if (n >= 0 && n < names.length && known[n]) return new Result(names[n]);
                 }
             }
         }

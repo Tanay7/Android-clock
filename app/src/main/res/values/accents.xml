@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Accent colours (Settings → Appearance), applied on top of a background theme. -->
+    <!-- Accent colours (Settings → Accent colour), applied on top of a background theme. -->
     <style name="Accent" />
     <style name="Accent.Blue">
         <item name="cPrimary">#FF2F6BFF</item>
@@ -35,14 +35,14 @@
         <item name="cPrimaryContainer">#38DB2777</item>
         <item name="cRipple">#29DB2777</item>
         <item name="cHeroStart">#FFDB2777</item>
-        <item name="cHeroEnd">#FFF97316</item>
+        <item name="cHeroEnd">#FFEA580C</item>
     </style>
     <style name="Accent.Rose">
         <item name="cPrimary">#FFE11D48</item>
         <item name="cPrimaryContainer">#38E11D48</item>
         <item name="cRipple">#29E11D48</item>
         <item name="cHeroStart">#FFE11D48</item>
-        <item name="cHeroEnd">#FFF59E0B</item>
+        <item name="cHeroEnd">#FFD97706</item>
     </style>
     <style name="Accent.Red">
         <item name="cPrimary">#FFDC2626</item>
@@ -142,24 +142,7 @@
         <item name="cHeroStart">#FFBE185D</item>
         <item name="cHeroEnd">#FF7E22CE</item>
     </style>
-    <!-- Colours for spending and income (Settings → Appearance) -->
-    <style name="Money.Blind.Light" parent="">
-        <item name="cExpense">#FFC2410C</item>
-        <item name="cIncome">#FF1D4ED8</item>
-    </style>
-    <style name="Money.Blind.Dark" parent="">
-        <item name="cExpense">#FFFB923C</item>
-        <item name="cIncome">#FF60A5FA</item>
-    </style>
-    <style name="Money.Soft.Light" parent="">
-        <item name="cExpense">#FFB4534B</item>
-        <item name="cIncome">#FF3F7D5C</item>
-    </style>
-    <style name="Money.Soft.Dark" parent="">
-        <item name="cExpense">#FFE8908A</item>
-        <item name="cIncome">#FF86C9A3</item>
-    </style>
-    <!-- Vintage accents (5.2), each readable as white button text and as text on the paper backgrounds. -->
+    <!-- Vintage accents, each readable as white button text and as text on the paper backgrounds. -->
     <style name="Accent.Terracotta">
         <item name="cPrimary">#FFA44C2E</item>
         <item name="cPrimaryContainer">#38A44C2E</item>
@@ -195,7 +178,7 @@
         <item name="cHeroStart">#FF2F4A6E</item>
         <item name="cHeroEnd">#FF1F2D47</item>
     </style>
-    <!-- More accents (5.3): Rosewood for light backgrounds; Jade, Coral, Lagoon and Lilac also for dark ones. -->
+    <!-- More accents: Rosewood for light backgrounds; Jade, Coral, Lagoon and Lilac also for dark ones. -->
     <style name="Accent.Rosewood">
         <item name="cPrimary">#FF9C3B54</item>
         <item name="cPrimaryContainer">#389C3B54</item>
@@ -231,7 +214,6 @@
         <item name="cHeroStart">#FF8656B0</item>
         <item name="cHeroEnd">#FF5C3A7A</item>
     </style>
-    <!-- 6.3 -->
     <style name="Accent.Ruby">
         <item name="cPrimary">#FFA8183F</item>
         <item name="cPrimaryContainer">#38A8183F</item>
@@ -337,7 +319,6 @@
         <item name="cHeroStart">#FF33363D</item>
         <item name="cHeroEnd">#FF222429</item>
     </style>
-    <!-- 6.6 -->
     <style name="Accent.NavyInk">
         <item name="cPrimary">#FF2A386E</item>
         <item name="cPrimaryContainer">#382A386E</item>
@@ -345,7 +326,6 @@
         <item name="cHeroStart">#FF2A386E</item>
         <item name="cHeroEnd">#FF1C264A</item>
     </style>
-    <!-- 6.6 -->
     <style name="Accent.Oxblood">
         <item name="cPrimary">#FF5A2E2F</item>
         <item name="cPrimaryContainer">#385A2E2F</item>
@@ -353,7 +333,6 @@
         <item name="cHeroStart">#FF5A2E2F</item>
         <item name="cHeroEnd">#FF3C1F1F</item>
     </style>
-    <!-- 6.6 -->
     <style name="Accent.Walnut">
         <item name="cPrimary">#FF623C27</item>
         <item name="cPrimaryContainer">#38623C27</item>
@@ -361,7 +340,6 @@
         <item name="cHeroStart">#FF623C27</item>
         <item name="cHeroEnd">#FF42281A</item>
     </style>
-    <!-- 6.6 -->
     <style name="Accent.Plum">
         <item name="cPrimary">#FF6B2F55</item>
         <item name="cPrimaryContainer">#386B2F55</item>
@@ -369,7 +347,6 @@
         <item name="cHeroStart">#FF6B2F55</item>
         <item name="cHeroEnd">#FF481F39</item>
     </style>
-    <!-- 6.6 -->
     <style name="Accent.DeepIndigo">
         <item name="cPrimary">#FF362E95</item>
         <item name="cPrimaryContainer">#38362E95</item>
@@ -377,7 +354,6 @@
         <item name="cHeroStart">#FF362E95</item>
         <item name="cHeroEnd">#FF241F64</item>
     </style>
-    <!-- 6.6 -->
     <style name="Accent.DeepPlum">
         <item name="cPrimary">#FF511F5A</item>
         <item name="cPrimaryContainer">#38511F5A</item>
@@ -385,7 +361,6 @@
         <item name="cHeroStart">#FF511F5A</item>
         <item name="cHeroEnd">#FF36153C</item>
     </style>
-    <!-- 6.6 -->
     <style name="Accent.SignalBlue">
         <item name="cPrimary">#FF1F63E0</item>
         <item name="cPrimaryContainer">#381F63E0</item>

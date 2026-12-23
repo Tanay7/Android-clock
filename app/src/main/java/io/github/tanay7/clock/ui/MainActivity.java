@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Insets;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,9 +32,11 @@ import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 import java.io.InputStream;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TimeZone;
+import java.util.function.LongSupplier;
 
 import io.github.tanay7.clock.R;
 import io.github.tanay7.clock.core.ClockModel;
@@ -53,32 +56,34 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
     private static final String[] TABS = {"Clock", "Precision"};
     private static final int[] TAB_ICONS = {R.drawable.ic_clock, R.drawable.ic_gps};
     private static volatile ZoneFinder finder;
-    /** The phone's own wall clock (tests replace it). */
-    static java.util.function.LongSupplier wallMs = System::currentTimeMillis;
+    /** The phone's own wall clock in Unix nanoseconds (tests replace it). */
+    static LongSupplier wallNs = MainActivity::phoneClock;
 
     Prefs prefs;
     Ui ui;
     GnssEngine engine;
     ClockModel model;
-    private String signature;
     private int bootCount, tab = -1;
     private ClockPage clock;
     private PrecisionPage precision;
     private FrameLayout pageFrame;
     private final List<View> navItems = new ArrayList<>();
     private OnBackInvokedCallback back;
+    private AlertDialog dialog;
 
     // the current instant, shared with the pages
     boolean h24, showMs, lead;
     long el, utcNs, utcMs, sysOff, leadNs;
     double unc = Double.NaN;
     int src;
+    /** Why the satellites cannot be read, or null. */
+    String problem;
     TimeZone home = TimeZone.getDefault();
     DstInfo dst;
     ZoneFinder.Result gpsZone;
 
     private boolean framing;
-    private long lastNow, lastTickMs;
+    private long lastNow, lastTickMs, lastSecond = Long.MIN_VALUE;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Choreographer.VsyncCallback vsync = this::onVsync;
     private final Runnable nextFrame = () -> {
@@ -89,7 +94,6 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         super.onCreate(saved);
         prefs = new Prefs(this);
         Appearance.apply(this, prefs);
-        signature = prefs.signature();
         ui = new Ui(this, prefs.font());
         engine = GnssEngine.get(this);
         model = engine.model;
@@ -98,7 +102,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
             model.restore(prefs.sync(), SystemClock.elapsedRealtimeNanos());
         }
         resolveHome();
-        dst = new DstInfo(home.getID(), System.currentTimeMillis());
+        dst = new DstInfo(home.getID(), Math.floorDiv(wallNs.getAsLong(), MS));
         build();
         if (finder == null) {
             new Thread(() -> {
@@ -110,15 +114,11 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 }
             }, "tzgrid").start();
         }
-        if (!GnssEngine.permitted(this)) askPermission();
+        if (saved == null && !prefs.asked() && engine.hasGps() && !GnssEngine.permitted(this)) askPermission();
     }
 
     @Override protected void onStart() {
         super.onStart();
-        if (!signature.equals(prefs.signature())) {
-            recreate();
-            return;
-        }
         applyPrefs();
         resolveHome();
         clock.loadZones();
@@ -141,11 +141,13 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
 
     @Override protected void onDestroy() {
         super.onDestroy();
-        if (!isChangingConfigurations() && !framing) engine.stop();
+        if (dialog != null) dialog.dismiss();
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
-        if (GnssEngine.permitted(this)) engine.start();
+        if (results.length > 0) prefs.put("asked", true); // none: the question was cancelled
+        if (framing) engine.start();
+        refresh();
     }
 
     private void applyPrefs() {
@@ -320,10 +322,15 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
             back = () -> show(0);
             d.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
         }
-        lastTickMs = 0;
+        refresh();
     }
 
     // ------------------------------------------------------------------ every frame
+
+    private static long phoneClock() {
+        Instant t = Instant.now();
+        return t.getEpochSecond() * TimeMath.NS_PER_S + t.getNano();
+    }
 
     /**
      * Times each frame for the moment it is expected on screen (the display's presentation time),
@@ -336,11 +343,8 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         if (lead) {
             try {
                 long present = fd.getPreferredFrameTimeline().getExpectedPresentationTimeNanos();
-                long target = present + (SystemClock.elapsedRealtimeNanos() - System.nanoTime()); // monotonic → boot clock
-                // the frame stays on screen for one refresh: draw the time of its middle, which halves
-                // the average error of what is seen
-                target += framePeriodNs(fd) / 2;
-                if (target > now && target - now < 250 * MS) at = target;
+                present += SystemClock.elapsedRealtimeNanos() - System.nanoTime(); // monotonic → boot clock
+                at = shownAt(now, present, framePeriodNs(fd));
             } catch (RuntimeException ignored) {
                 // no frame timeline: draw for now
             }
@@ -350,6 +354,15 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         if (now == lastNow) handler.postDelayed(nextFrame, 16);
         else Choreographer.getInstance().postVsyncCallback(vsync);
         lastNow = now;
+    }
+
+    /**
+     * The moment to draw: the middle of the frame's time on screen, which halves the average error of
+     * what is seen; now, if the display's time makes no sense.
+     */
+    static long shownAt(long now, long present, long period) {
+        long middle = present + period / 2;
+        return middle > now && middle - now < 250 * MS ? middle : now;
     }
 
     /** How long one frame stays on screen: the spacing of the display's next frame times. */
@@ -367,61 +380,99 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
     void frame(long at, long now) {
         el = at;
         leadNs = at - now;
-        sysOff = wallMs.getAsLong() * MS - now;
+        if (!model.synced()) readPhoneClock();
         utcNs = model.utcNanos(el, sysOff);
         utcMs = Math.floorDiv(utcNs, MS);
-        if (tab == 0) clock.frame(utcMs + home.getOffset(utcMs));
-        else precision.frame();
-        if (Math.abs(utcMs - lastTickMs) >= 100) {
-            lastTickMs = utcMs;
+        // the rest first, so that everything changes in the same frame as the digits
+        long s = Math.floorDiv(utcMs, 1000);
+        if (s != lastSecond) {
+            lastSecond = s;
+            second();
+        } else if (tab == 1 && Math.abs(utcMs - lastTickMs) >= 100) {
             tick();
+        }
+        if (tab == 0) clock.frame(utcMs + dst.offsetMs);
+        else precision.frame();
+    }
+
+    /** The phone's clock against the boot clock. */
+    private void readPhoneClock() {
+        sysOff = wallNs.getAsLong() - SystemClock.elapsedRealtimeNanos();
+    }
+
+    /** Updates everything at the next frame. */
+    private void refresh() {
+        lastSecond = Long.MIN_VALUE;
+    }
+
+    /** As each second begins. */
+    private void second() {
+        problem = findProblem();
+        // the phone may have changed its time zone
+        if (prefs.topMode() == Prefs.TOP_DEVICE && !TimeZone.getDefault().getID().equals(home.getID())) resolveHome();
+        if (!dst.covers(home.getID(), utcMs)) dst = new DstInfo(home.getID(), utcMs);
+        read();
+        if (tab == 0) {
+            clock.second();
+        } else {
+            precision.tick();
+            precision.second();
         }
     }
 
+    /** Ten times a second, for the Precision page. */
     private void tick() {
+        read();
+        precision.tick();
+    }
+
+    private void read() {
+        lastTickMs = utcMs;
+        readPhoneClock();
         src = model.source(el);
         unc = model.uncertaintyNs(el);
-        if (dst == null || !dst.zoneId.equals(home.getID()) || (dst.nextMs != null && utcMs >= dst.nextMs)
-                || Math.abs(utcMs - dst.atMs) > 60_000) {
-            dst = new DstInfo(home.getID(), utcMs);
-        }
-        if (tab == 0) clock.tick();
-        else precision.tick();
     }
 
     int srcColor() {
-        if (problem() != null) return ui.bad;
+        if (problem != null) return ui.bad;
         return src >= ClockModel.SRC_GNSS_FIX ? ui.good : src == ClockModel.SRC_RESTORED ? ui.warn : ui.bad;
     }
 
-    /** Why the satellites cannot be read, or null. */
-    String problem() {
+    private String findProblem() {
         if (!engine.hasGps()) return "This device has no GPS receiver, so the time shown is the phone's own clock.";
-        if (!GnssEngine.permitted(this)) return "Allow location so the clock can read time from the satellites. Nothing leaves your phone: the app has no internet access.";
+        if (!GnssEngine.permitted(this)) return "Allow precise location so the clock can read time from the satellites. Nothing leaves your phone: the app has no internet access.";
         if (engine.running && !engine.providerOn) return "Location is off. Turn it on to read time from the satellites.";
         return null;
     }
 
     String problemShort() {
         if (!engine.hasGps()) return "no GPS receiver";
-        if (!GnssEngine.permitted(this)) return "location not allowed";
+        if (!GnssEngine.permitted(this)) return "precise location not allowed";
         return "location is off";
     }
 
     String problemAction() {
         if (!engine.hasGps()) return "";
-        return !GnssEngine.permitted(this) ? "Allow location" : "Open location settings";
+        return !GnssEngine.permitted(this) ? "Allow precise location" : "Open location settings";
     }
 
     void fixSource() {
-        if (!GnssEngine.permitted(this)) {
+        if (!engine.hasGps()) return;
+        if (GnssEngine.permitted(this)) {
+            if (!engine.providerOn) open(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+        } else if (prefs.asked() && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            // refused for good: Android no longer shows the question, only the app's settings can allow it
+            open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+        } else {
             askPermission();
-        } else if (!engine.providerOn) {
-            try {
-                startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-            } catch (RuntimeException ignored) {
-                // no settings screen
-            }
+        }
+    }
+
+    private void open(Intent settings) {
+        try {
+            startActivity(settings);
+        } catch (RuntimeException ignored) {
+            // no such settings screen
         }
     }
 
@@ -432,6 +483,8 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
     // ------------------------------------------------------------------ zones
 
     @Override public void onGnss() {
+        // the first sync, or location switched off or on: show it at once
+        if (Double.isNaN(unc) || problem != null || !engine.providerOn) refresh();
         if (engine.fix == null || finder == null) return;
         ZoneFinder.Result r = finder.find(engine.fix.getLatitude(), engine.fix.getLongitude());
         if (r == null) return;
@@ -442,7 +495,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         }
     }
 
-    private void resolveHome() {
+    void resolveHome() {
         String id;
         switch (prefs.topMode()) {
             case Prefs.TOP_DEVICE:
@@ -458,15 +511,15 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 id = "UTC";
         }
         home = TimeZone.getTimeZone(id);
-        lastTickMs = 0;
+        refresh();
     }
 
     void pickZone(int slot) {
-        ZonePicker.show(this, ui, "Time zone " + (slot + 1), id -> {
+        dialog = ZonePicker.show(this, ui, "Time zone " + (slot + 1), id -> {
             prefs.put("zone" + slot, id);
             clock.loadZones();
             ZonesWidget.updateAll(this);
-            lastTickMs = 0;
+            refresh();
         });
     }
 
@@ -474,10 +527,10 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         String device = TimeZone.getDefault().getID();
         String gps = prefs.gpsZone().isEmpty() ? "after the first fix" : prefs.gpsZone();
         String[] items = {"UTC", "Phone's time zone (" + device + ")", "From GPS position, offline (" + gps + ")", "Choose a time zone…"};
-        new AlertDialog.Builder(this).setTitle("Top card").setSingleChoiceItems(items, prefs.topMode(), (d, which) -> {
+        dialog = new AlertDialog.Builder(this).setTitle("Top card").setSingleChoiceItems(items, prefs.topMode(), (d, which) -> {
             d.dismiss();
             if (which == Prefs.TOP_FIXED) {
-                ZonePicker.show(this, ui, "Top card", id -> {
+                dialog = ZonePicker.show(this, ui, "Top card", id -> {
                     prefs.put("topMode", Prefs.TOP_FIXED);
                     prefs.put("topZone", id);
                     resolveHome();
@@ -504,12 +557,12 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 "Highest refresh rate: " + onOff(prefs.maxHz()),
                 "Forget the sync and drift",
                 "How precise is it?"};
-        new AlertDialog.Builder(this).setTitle("Settings").setItems(items, (d, which) -> {
+        dialog = new AlertDialog.Builder(this).setTitle("Settings").setItems(items, (d, which) -> {
             switch (which) {
                 case 0: themes(); break;
                 case 1: accents(); break;
                 case 2:
-                    new AlertDialog.Builder(this).setTitle("Font for the time").setSingleChoiceItems(Prefs.FONTS, prefs.font(), (dd, f) -> {
+                    dialog = new AlertDialog.Builder(this).setTitle("Font for the time").setSingleChoiceItems(Prefs.FONTS, prefs.font(), (dd, f) -> {
                         dd.dismiss();
                         prefs.put("font", f);
                         recreate();
@@ -527,6 +580,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 case 9:
                     model.reset();
                     prefs.put("sync", "");
+                    refresh();
                     break;
                 default: about();
             }
@@ -536,7 +590,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
     private void toggle(String key, boolean v) {
         prefs.put(key, v);
         applyPrefs();
-        lastTickMs = 0;
+        refresh();
         settings();
     }
 
@@ -563,7 +617,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 labels.add(l);
             }
         }
-        new AlertDialog.Builder(this).setTitle("Background").setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
+        dialog = new AlertDialog.Builder(this).setTitle("Background").setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
             int t = order.get(which);
             prefs.put("theme", t);
             if (Appearance.MATCHING_ACCENT[t] >= 0) prefs.put("accent", Appearance.MATCHING_ACCENT[t]);
@@ -578,7 +632,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
             l.setSpan(new ForegroundColorSpan(Appearance.accentColor(this, i) | 0xFF000000), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             labels[i] = l;
         }
-        new AlertDialog.Builder(this).setTitle("Accent colour").setItems(labels, (d, which) -> {
+        dialog = new AlertDialog.Builder(this).setTitle("Accent colour").setItems(labels, (d, which) -> {
             prefs.put("accent", which);
             recreate();
         }).show();
@@ -590,10 +644,12 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         t.setLineSpacing(0, 1.2f);
         t.setText("The time comes only from the satellites. The app has no internet access.\n\n"
                 + "• GPS raw clock (receivers that share raw measurements): GPS time = TimeNanos − (FullBiasNanos + BiasNanos), "
-                + "stamped by the receiver on the phone's boot clock and filtered (a Kalman filter that follows the offset and "
-                + "the rate of the phone's clock). Typically a few to tens of microseconds.\n\n"
-                + "• GPS fix: each fix's satellite time (1 ms steps) with the moment it was computed; the least-delayed of "
-                + "the last 60 is used. Typically 1–5 ms.\n\n"
+                + "stamped with the phone's boot clock and filtered (a Kalman filter that follows the offset and "
+                + "the rate of the phone's clock, and measures the readings' noise itself).\n\n"
+                + "• GPS fix: each fix's satellite time (1 ms steps) with its boot-clock stamp; the least-delayed of "
+                + "the last 60 is used. If the phone does not say how good that stamp is, ± 10 ms or more is shown.\n\n"
+                + "• The ± figure comes from what the receiver reports and the noise seen. A constant delay inside the phone "
+                + "cannot be measured without another reference.\n\n"
                 + "• Holdover: between fixes, and with no signal until the phone restarts, the clock runs on the boot clock, "
                 + "corrected for the crystal's drift measured against the satellites. The ± figure grows with time.\n\n"
                 + "• Each frame shows the time of the middle of its moment on screen, at the display's highest refresh rate.\n\n"
@@ -603,6 +659,6 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 + "• The home-screen widget shows the phone's own clock (widgets cannot read the satellites).");
         ScrollView s = new ScrollView(this);
         s.addView(t);
-        new AlertDialog.Builder(this).setTitle("How precise is it?").setView(s).setPositiveButton("OK", null).show();
+        dialog = new AlertDialog.Builder(this).setTitle("How precise is it?").setView(s).setPositiveButton("OK", null).show();
     }
 }

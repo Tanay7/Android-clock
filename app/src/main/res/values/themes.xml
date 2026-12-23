@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base.*.V hold the API-specific system bar settings (see values-v27/themes.xml). -->
-    <style name="Base.Light.V" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:navigationBarColor">#FF000000</item>
-    </style>
-    <style name="Base.Dark.V" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:navigationBarColor">#FF000000</item>
-    </style>
-
-    <style name="Base.Light" parent="Base.Light.V">
+    <!-- transparent navigation bar with dark or light buttons -->
+    <style name="Base.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="cStroke">1dp</item>
         <item name="android:colorPrimary">?attr/cPrimary</item>
         <item name="android:colorPrimaryDark">?attr/cBg</item>
@@ -29,7 +24,9 @@
         <item name="cHeroStart">#FF2F6BFF</item>
         <item name="cHeroEnd">#FF7B4DFF</item>
     </style>
-    <style name="Base.Dark" parent="Base.Dark.V">
+    <style name="Base.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <item name="cStroke">1dp</item>
         <item name="android:colorPrimary">?attr/cPrimary</item>
         <item name="android:colorPrimaryDark">?attr/cBg</item>
@@ -51,12 +48,10 @@
         <item name="cHeroEnd">#FF7B4DFF</item>
     </style>
 
-    <!-- Backgrounds (Settings → Appearance) -->
+    <!-- Backgrounds (Settings → Background) -->
     <style name="Theme.Clock.Light" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF4F6FA</item>
         <item name="cSurface">#FFFFFFFF</item>
         <item name="cSurface2">#FFEDF0F5</item>
@@ -70,15 +65,11 @@
         <item name="cWarning">#FFD97706</item>
         <item name="cTransfer">#FF7C3AED</item>
         <item name="cNavBar">#FFFFFFFF</item>
-        <item name="cSnackbar">#FF2B2F36</item>
-        <item name="cSnackbarText">#FFF3F4F6</item>
         <item name="cTrack">#FFE5E9F0</item>
     </style>
     <style name="Theme.Clock.Sepia" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF5EFE4</item>
         <item name="cSurface">#FFFFFBF3</item>
         <item name="cSurface2">#FFEEE4D4</item>
@@ -92,15 +83,11 @@
         <item name="cWarning">#FFB45309</item>
         <item name="cTransfer">#FF7C3AED</item>
         <item name="cNavBar">#FFFFFBF3</item>
-        <item name="cSnackbar">#FF3A2E24</item>
-        <item name="cSnackbarText">#FFFFF7EC</item>
         <item name="cTrack">#FFE9DCC8</item>
     </style>
     <style name="Theme.Clock.Dark" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF0E1014</item>
         <item name="cSurface">#FF171A20</item>
         <item name="cSurface2">#FF21252D</item>
@@ -114,15 +101,11 @@
         <item name="cWarning">#FFFBBF24</item>
         <item name="cTransfer">#FFA78BFA</item>
         <item name="cNavBar">#FF14171C</item>
-        <item name="cSnackbar">#FFE5E7EB</item>
-        <item name="cSnackbarText">#FF111827</item>
         <item name="cTrack">#FF262B33</item>
     </style>
     <style name="Theme.Clock.Black" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF000000</item>
         <item name="cSurface">#FF0B0B0D</item>
         <item name="cSurface2">#FF17181B</item>
@@ -136,15 +119,11 @@
         <item name="cWarning">#FFFBBF24</item>
         <item name="cTransfer">#FFA78BFA</item>
         <item name="cNavBar">#FF000000</item>
-        <item name="cSnackbar">#FFE5E7EB</item>
-        <item name="cSnackbarText">#FF111827</item>
         <item name="cTrack">#FF1F2024</item>
     </style>
     <style name="Theme.Clock.Midnight" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF0A1120</item>
         <item name="cSurface">#FF111A2E</item>
         <item name="cSurface2">#FF1A2540</item>
@@ -158,17 +137,13 @@
         <item name="cWarning">#FFFBBF24</item>
         <item name="cTransfer">#FFB79CFF</item>
         <item name="cNavBar">#FF0E1628</item>
-        <item name="cSnackbar">#FFE2E8F5</item>
-        <item name="cSnackbarText">#FF0A1120</item>
         <item name="cTrack">#FF1E2A47</item>
     </style>
 
-    <!-- Paper backgrounds (5.2): warm and tinted light themes, and a dark walnut one, with matching text and money colours. -->
+    <!-- Paper backgrounds: warm and tinted light themes, and a dark walnut one, with matching text and money colours. -->
     <style name="Theme.Clock.OffWhite" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF6F4EF</item>
         <item name="cSurface">#FFFFFEFA</item>
         <item name="cSurface2">#FFEEEBE4</item>
@@ -182,15 +157,11 @@
         <item name="cWarning">#FF8F600F</item>
         <item name="cTransfer">#FF5E58A6</item>
         <item name="cNavBar">#FFFFFEFA</item>
-        <item name="cSnackbar">#FF2B2925</item>
-        <item name="cSnackbarText">#FFF6F4EF</item>
         <item name="cTrack">#FFE8E4DB</item>
     </style>
     <style name="Theme.Clock.Sage" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFECF0E6</item>
         <item name="cSurface">#FFF8FAF4</item>
         <item name="cSurface2">#FFE2E8DA</item>
@@ -204,15 +175,11 @@
         <item name="cWarning">#FF8A5E10</item>
         <item name="cTransfer">#FF5A5C9E</item>
         <item name="cNavBar">#FFF8FAF4</item>
-        <item name="cSnackbar">#FF26312A</item>
-        <item name="cSnackbarText">#FFEEF3EA</item>
         <item name="cTrack">#FFDCE3D2</item>
     </style>
     <style name="Theme.Clock.Mist" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFEBF0F4</item>
         <item name="cSurface">#FFF9FBFC</item>
         <item name="cSurface2">#FFE1E8EE</item>
@@ -226,15 +193,11 @@
         <item name="cWarning">#FF8C5D10</item>
         <item name="cTransfer">#FF5F55AA</item>
         <item name="cNavBar">#FFF9FBFC</item>
-        <item name="cSnackbar">#FF1F2A35</item>
-        <item name="cSnackbarText">#FFEEF3F7</item>
         <item name="cTrack">#FFD9E1E9</item>
     </style>
     <style name="Theme.Clock.Parchment" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF2E8D5</item>
         <item name="cSurface">#FFFAF4E8</item>
         <item name="cSurface2">#FFE9DEC8</item>
@@ -248,15 +211,11 @@
         <item name="cWarning">#FF875A11</item>
         <item name="cTransfer">#FF5A5893</item>
         <item name="cNavBar">#FFFAF4E8</item>
-        <item name="cSnackbar">#FF3A3128</item>
-        <item name="cSnackbarText">#FFFAF4E8</item>
         <item name="cTrack">#FFE4D8C0</item>
     </style>
     <style name="Theme.Clock.OldPaper" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE7DBC1</item>
         <item name="cSurface">#FFF2E9D6</item>
         <item name="cSurface2">#FFDED0B2</item>
@@ -270,16 +229,12 @@
         <item name="cWarning">#FF7A500D</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFF2E9D6</item>
-        <item name="cSnackbar">#FF3B2E21</item>
-        <item name="cSnackbarText">#FFF2E9D6</item>
         <item name="cTrack">#FFD8C8A7</item>
     </style>
-    <!-- 6.5: Old paper, 2 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
+    <!-- Old paper, 2 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
     <style name="Theme.Clock.AgedPaper" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFDBCCAA</item>
         <item name="cSurface">#FFE9DCC1</item>
         <item name="cSurface2">#FFD2C099</item>
@@ -293,16 +248,12 @@
         <item name="cWarning">#FF764C05</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFE9DCC1</item>
-        <item name="cSnackbar">#FF3B2E21</item>
-        <item name="cSnackbarText">#FFE9DCC1</item>
         <item name="cTrack">#FFCAB58A</item>
     </style>
-    <!-- 6.5: Old paper, 3 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
+    <!-- Old paper, 3 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
     <style name="Theme.Clock.AntiquePaper" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFD5C49F</item>
         <item name="cSurface">#FFE3D6BA</item>
         <item name="cSurface2">#FFCCB88C</item>
@@ -316,16 +267,12 @@
         <item name="cWarning">#FF704600</item>
         <item name="cTransfer">#FF544685</item>
         <item name="cNavBar">#FFE3D6BA</item>
-        <item name="cSnackbar">#FF3B2E21</item>
-        <item name="cSnackbarText">#FFE3D6BA</item>
         <item name="cTrack">#FFC4AC7C</item>
     </style>
-    <!-- 6.5: Old paper, 4 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
+    <!-- Old paper, 4 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
     <style name="Theme.Clock.KraftPaper" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFCEBD96</item>
         <item name="cSurface">#FFDDD0B4</item>
         <item name="cSurface2">#FFC4B083</item>
@@ -339,15 +286,11 @@
         <item name="cWarning">#FF6B4200</item>
         <item name="cTransfer">#FF4E407F</item>
         <item name="cNavBar">#FFDDD0B4</item>
-        <item name="cSnackbar">#FF3B2E21</item>
-        <item name="cSnackbarText">#FFDDD0B4</item>
         <item name="cTrack">#FFBBA472</item>
     </style>
     <style name="Theme.Clock.Walnut" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF1B1814</item>
         <item name="cSurface">#FF25211B</item>
         <item name="cSurface2">#FF302A22</item>
@@ -361,17 +304,13 @@
         <item name="cWarning">#FFE3B457</item>
         <item name="cTransfer">#FFB6A9E6</item>
         <item name="cNavBar">#FF211D18</item>
-        <item name="cSnackbar">#FFEFE5D2</item>
-        <item name="cSnackbarText">#FF1B1814</item>
         <item name="cTrack">#FF3A332A</item>
     </style>
 
-    <!-- More backgrounds (5.3): light and pastel, then dark; generated to the same contrast targets (ThemesTest). -->
+    <!-- More backgrounds: light and pastel, then dark -->
     <style name="Theme.Clock.Blush" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF8EAEA</item>
         <item name="cSurface">#FFFCF6F6</item>
         <item name="cSurface2">#FFEEDFDF</item>
@@ -385,15 +324,11 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFFCF6F6</item>
-        <item name="cSnackbar">#FF332424</item>
-        <item name="cSnackbarText">#FFFBF2F2</item>
         <item name="cTrack">#FFE6D8D8</item>
     </style>
     <style name="Theme.Clock.Peach" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFFCEDE2</item>
         <item name="cSurface">#FFFEF7F3</item>
         <item name="cSurface2">#FFF1E3D8</item>
@@ -407,15 +342,11 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFFEF7F3</item>
-        <item name="cSnackbar">#FF332A24</item>
-        <item name="cSnackbarText">#FFFDF4EE</item>
         <item name="cTrack">#FFEADBD1</item>
     </style>
     <style name="Theme.Clock.Clay" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFEEDDD3</item>
         <item name="cSurface">#FFF8F1ED</item>
         <item name="cSurface2">#FFE4D3CA</item>
@@ -429,15 +360,11 @@
         <item name="cWarning">#FF84540B</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF8F1ED</item>
-        <item name="cSnackbar">#FF332924</item>
-        <item name="cSnackbarText">#FFF5EBE5</item>
         <item name="cTrack">#FFDDCDC3</item>
     </style>
     <style name="Theme.Clock.Butter" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF9F1D0</item>
         <item name="cSurface">#FFFCF9EB</item>
         <item name="cSurface2">#FFEFE7C7</item>
@@ -451,15 +378,11 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFFCF9EB</item>
-        <item name="cSnackbar">#FF333024</item>
-        <item name="cSnackbarText">#FFFBF7E3</item>
         <item name="cTrack">#FFE7E0C0</item>
     </style>
     <style name="Theme.Clock.Moss" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE1E8D1</item>
         <item name="cSurface">#FFF2F5EC</item>
         <item name="cSurface2">#FFD7DEC8</item>
@@ -473,15 +396,11 @@
         <item name="cWarning">#FF89570B</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF2F5EC</item>
-        <item name="cSnackbar">#FF2E3324</item>
-        <item name="cSnackbarText">#FFEDF1E3</item>
         <item name="cTrack">#FFD1D8C1</item>
     </style>
     <style name="Theme.Clock.Mint" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE4F4EA</item>
         <item name="cSurface">#FFF4FAF6</item>
         <item name="cSurface2">#FFDAEAE0</item>
@@ -495,15 +414,11 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF4FAF6</item>
-        <item name="cSnackbar">#FF243329</item>
-        <item name="cSnackbarText">#FFEFF8F2</item>
         <item name="cTrack">#FFD2E3D8</item>
     </style>
     <style name="Theme.Clock.Seafoam" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE1F2F0</item>
         <item name="cSurface">#FFF2FAF9</item>
         <item name="cSurface2">#FFD7E8E6</item>
@@ -517,15 +432,11 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF2FAF9</item>
-        <item name="cSnackbar">#FF243331</item>
-        <item name="cSnackbarText">#FFEDF7F6</item>
         <item name="cTrack">#FFD0E1DF</item>
     </style>
     <style name="Theme.Clock.PowderBlue" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE4ECF8</item>
         <item name="cSurface">#FFF4F7FC</item>
         <item name="cSurface2">#FFDAE2EE</item>
@@ -539,15 +450,11 @@
         <item name="cWarning">#FF8E5A0B</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF4F7FC</item>
-        <item name="cSnackbar">#FF242A33</item>
-        <item name="cSnackbarText">#FFEFF4FB</item>
         <item name="cTrack">#FFD2DAE6</item>
     </style>
     <style name="Theme.Clock.Lavender" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFEEEAF7</item>
         <item name="cSurface">#FFF8F6FC</item>
         <item name="cSurface2">#FFE3DFED</item>
@@ -561,15 +468,11 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF8F6FC</item>
-        <item name="cSnackbar">#FF282433</item>
-        <item name="cSnackbarText">#FFF5F2FA</item>
         <item name="cTrack">#FFDCD8E5</item>
     </style>
     <style name="Theme.Clock.Orchid" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF4E9F3</item>
         <item name="cSurface">#FFFAF6FA</item>
         <item name="cSurface2">#FFEADEE9</item>
@@ -583,15 +486,11 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFFAF6FA</item>
-        <item name="cSnackbar">#FF332432</item>
-        <item name="cSnackbarText">#FFF8F2F8</item>
         <item name="cTrack">#FFE3D7E1</item>
     </style>
     <style name="Theme.Clock.Stone" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE6E6E3</item>
         <item name="cSurface">#FFF4F4F3</item>
         <item name="cSurface2">#FFDCDCD9</item>
@@ -605,15 +504,11 @@
         <item name="cWarning">#FF89570B</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF4F4F3</item>
-        <item name="cSnackbar">#FF313126</item>
-        <item name="cSnackbarText">#FFF0F0EE</item>
         <item name="cTrack">#FFD5D5D2</item>
     </style>
     <style name="Theme.Clock.Dove" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFEEEDF1</item>
         <item name="cSurface">#FFF8F7F9</item>
         <item name="cSurface2">#FFE4E2E7</item>
@@ -627,15 +522,11 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF8F7F9</item>
-        <item name="cSnackbar">#FF282432</item>
-        <item name="cSnackbarText">#FFF5F4F7</item>
         <item name="cTrack">#FFDCDBE0</item>
     </style>
     <style name="Theme.Clock.Forest" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF111A14</item>
         <item name="cSurface">#FF18251C</item>
         <item name="cSurface2">#FF203126</item>
@@ -649,15 +540,11 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF152019</item>
-        <item name="cSnackbar">#FFD7EADD</item>
-        <item name="cSnackbarText">#FF111A14</item>
         <item name="cTrack">#FF26382C</item>
     </style>
     <style name="Theme.Clock.DeepSea" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF0D191C</item>
         <item name="cSurface">#FF132428</item>
         <item name="cSurface2">#FF193036</item>
@@ -671,15 +558,11 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF101F23</item>
-        <item name="cSnackbar">#FFD7E6EA</item>
-        <item name="cSnackbarText">#FF0D191C</item>
         <item name="cTrack">#FF1F373D</item>
     </style>
     <style name="Theme.Clock.Plum" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF1A1220</item>
         <item name="cSurface">#FF23182B</item>
         <item name="cSurface2">#FF2E2038</item>
@@ -693,15 +576,11 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF1F1627</item>
-        <item name="cSnackbar">#FFE2D7EA</item>
-        <item name="cSnackbarText">#FF1A1220</item>
         <item name="cTrack">#FF34263F</item>
     </style>
     <style name="Theme.Clock.Burgundy" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF1E1114</item>
         <item name="cSurface">#FF29171C</item>
         <item name="cSurface2">#FF361F24</item>
@@ -715,15 +594,11 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF251518</item>
-        <item name="cSnackbar">#FFEAD7DB</item>
-        <item name="cSnackbarText">#FF1E1114</item>
         <item name="cTrack">#FF3D252A</item>
     </style>
     <style name="Theme.Clock.OliveNight" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF191A11</item>
         <item name="cSurface">#FF232518</item>
         <item name="cSurface2">#FF2F3120</item>
@@ -737,15 +612,11 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF1F2015</item>
-        <item name="cSnackbar">#FFE8EAD7</item>
-        <item name="cSnackbarText">#FF191A11</item>
         <item name="cTrack">#FF363826</item>
     </style>
     <style name="Theme.Clock.Graphite" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF1C1D20</item>
         <item name="cSurface">#FF24262A</item>
         <item name="cSurface2">#FF2E2F34</item>
@@ -759,17 +630,13 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF212225</item>
-        <item name="cSnackbar">#FFD7DCEA</item>
-        <item name="cSnackbarText">#FF1C1D20</item>
         <item name="cTrack">#FF34363B</item>
     </style>
 
-    <!-- 6.3: fifteen more backgrounds (eight light, seven dark) -->
+    <!-- fifteen more backgrounds (eight light, seven dark) -->
     <style name="Theme.Clock.Seashell" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF8DAD5</item>
         <item name="cSurface">#FFFCF2F1</item>
         <item name="cSurface2">#FFF2CFCA</item>
@@ -783,15 +650,11 @@
         <item name="cWarning">#FF84540B</item>
         <item name="cTransfer">#FF5F4EB7</item>
         <item name="cNavBar">#FFFCF2F1</item>
-        <item name="cSnackbar">#FF2E2524</item>
-        <item name="cSnackbarText">#FFF8F3F2</item>
         <item name="cTrack">#FFE9CBC6</item>
     </style>
     <style name="Theme.Clock.Pistachio" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFDFEFD4</item>
         <item name="cSurface">#FFF3F8F0</item>
         <item name="cSurface2">#FFD6E8CA</item>
@@ -805,15 +668,11 @@
         <item name="cWarning">#FF8C590B</item>
         <item name="cTransfer">#FF6554B9</item>
         <item name="cNavBar">#FFF3F8F0</item>
-        <item name="cSnackbar">#FF282E24</item>
-        <item name="cSnackbarText">#FFF4F8F2</item>
         <item name="cTrack">#FFD0DFC6</item>
     </style>
     <style name="Theme.Clock.Adobe" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFEBCFC2</item>
         <item name="cSurface">#FFF9F3F0</item>
         <item name="cSurface2">#FFE2C6B8</item>
@@ -827,15 +686,11 @@
         <item name="cWarning">#FF794D0A</item>
         <item name="cTransfer">#FF5746AC</item>
         <item name="cNavBar">#FFF9F3F0</item>
-        <item name="cSnackbar">#FF2E2724</item>
-        <item name="cSnackbarText">#FFF8F4F2</item>
         <item name="cTrack">#FFD8C1B6</item>
     </style>
     <style name="Theme.Clock.Glacier" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFD5EDF3</item>
         <item name="cSurface">#FFEFF7F9</item>
         <item name="cSurface2">#FFCAE5EC</item>
@@ -849,15 +704,11 @@
         <item name="cWarning">#FF8B580B</item>
         <item name="cTransfer">#FF6453B9</item>
         <item name="cNavBar">#FFEFF7F9</item>
-        <item name="cSnackbar">#FF242C2E</item>
-        <item name="cSnackbarText">#FFF2F7F8</item>
         <item name="cTrack">#FFC7DDE3</item>
     </style>
     <style name="Theme.Clock.Periwinkle" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFDBDEF8</item>
         <item name="cSurface">#FFF5F6FC</item>
         <item name="cSurface2">#FFCFD3F2</item>
@@ -871,15 +722,11 @@
         <item name="cWarning">#FF83530B</item>
         <item name="cTransfer">#FF5E4DB6</item>
         <item name="cNavBar">#FFF5F6FC</item>
-        <item name="cSnackbar">#FF24252E</item>
-        <item name="cSnackbarText">#FFF2F2F8</item>
         <item name="cTrack">#FFCBCEE9</item>
     </style>
     <style name="Theme.Clock.Wisteria" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFEAD7F1</item>
         <item name="cSurface">#FFF6F0F9</item>
         <item name="cSurface2">#FFE2CDEA</item>
@@ -893,15 +740,11 @@
         <item name="cWarning">#FF82520B</item>
         <item name="cTransfer">#FF5D4BB5</item>
         <item name="cNavBar">#FFF6F0F9</item>
-        <item name="cSnackbar">#FF2B242E</item>
-        <item name="cSnackbarText">#FFF6F2F8</item>
         <item name="cTrack">#FFDBC9E1</item>
     </style>
     <style name="Theme.Clock.RoseQuartz" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFF6DDE6</item>
         <item name="cSurface">#FFFCF5F8</item>
         <item name="cSurface2">#FFEFD1DC</item>
@@ -915,15 +758,11 @@
         <item name="cWarning">#FF86550B</item>
         <item name="cTransfer">#FF614FB7</item>
         <item name="cNavBar">#FFFCF5F8</item>
-        <item name="cSnackbar">#FF2E2427</item>
-        <item name="cSnackbarText">#FFF8F2F4</item>
         <item name="cTrack">#FFE7CDD7</item>
     </style>
     <style name="Theme.Clock.Fog" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFD7DCE2</item>
         <item name="cSurface">#FFF3F4F6</item>
         <item name="cSurface2">#FFCED3DA</item>
@@ -937,15 +776,11 @@
         <item name="cWarning">#FF7F510A</item>
         <item name="cTransfer">#FF5C4AB5</item>
         <item name="cNavBar">#FFF3F4F6</item>
-        <item name="cSnackbar">#FF24282E</item>
-        <item name="cSnackbarText">#FFF2F5F8</item>
         <item name="cTrack">#FFC9CDD2</item>
     </style>
     <style name="Theme.Clock.Twilight" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF15112F</item>
         <item name="cSurface">#FF1C173B</item>
         <item name="cSurface2">#FF231D46</item>
@@ -959,15 +794,11 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF191436</item>
-        <item name="cSnackbar">#FFDBD9E8</item>
-        <item name="cSnackbarText">#FF141221</item>
         <item name="cTrack">#FF29234D</item>
     </style>
     <style name="Theme.Clock.Pine" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF0D1F1B</item>
         <item name="cSurface">#FF122B26</item>
         <item name="cSurface2">#FF193630</item>
@@ -981,15 +812,11 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF102622</item>
-        <item name="cSnackbar">#FFD9E8E5</item>
-        <item name="cSnackbarText">#FF12211E</item>
         <item name="cTrack">#FF1E3D37</item>
     </style>
     <style name="Theme.Clock.Ember" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF221511</item>
         <item name="cSurface">#FF2E1C17</item>
         <item name="cSurface2">#FF39241E</item>
@@ -1003,15 +830,11 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF291914</item>
-        <item name="cSnackbar">#FFE8DCD9</item>
-        <item name="cSnackbarText">#FF211512</item>
         <item name="cTrack">#FF3F2B24</item>
     </style>
     <style name="Theme.Clock.Aubergine" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF231023</item>
         <item name="cSurface">#FF2E172E</item>
         <item name="cSurface2">#FF391D39</item>
@@ -1025,15 +848,11 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF2A142A</item>
-        <item name="cSnackbar">#FFE8D9E8</item>
-        <item name="cSnackbarText">#FF211221</item>
         <item name="cTrack">#FF402340</item>
     </style>
     <style name="Theme.Clock.Storm" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF141C2A</item>
         <item name="cSurface">#FF1A2535</item>
         <item name="cSurface2">#FF212D40</item>
@@ -1047,15 +866,11 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF172131</item>
-        <item name="cSnackbar">#FFD9DFE8</item>
-        <item name="cSnackbarText">#FF121821</item>
         <item name="cTrack">#FF273447</item>
     </style>
     <style name="Theme.Clock.Fern" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF151E0F</item>
         <item name="cSurface">#FF1D2916</item>
         <item name="cSurface2">#FF25341D</item>
@@ -1069,15 +884,11 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF192413</item>
-        <item name="cSnackbar">#FFDEE8D9</item>
-        <item name="cSnackbarText">#FF172112</item>
         <item name="cTrack">#FF2B3B23</item>
     </style>
     <style name="Theme.Clock.Navy" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF0F1933</item>
         <item name="cSurface">#FF142040</item>
         <item name="cSurface2">#FF1A274C</item>
@@ -1091,20 +902,16 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF111C3B</item>
-        <item name="cSnackbar">#FFD9DDE8</item>
-        <item name="cSnackbarText">#FF121621</item>
         <item name="cTrack">#FF202E53</item>
     </style>
 
-    <!-- Launch theme from the manifest: dark + blue until the activity applies the user's choice. -->
+    <!-- Launch theme from the manifest: the default background, until the activity applies the user's choice. -->
     <style name="AppTheme" parent="Theme.Clock.KraftPaper" />
 
-    <!-- 6.6: from the tiles of a theme collection: paper colours with their accents -->
+    <!-- from the tiles of a theme collection: paper colours with their accents -->
     <style name="Theme.Clock.RoseClay" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE7C8C5</item>
         <item name="cSurface">#FFEDDFDE</item>
         <item name="cSurface2">#FFDCBDBA</item>
@@ -1118,15 +925,11 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFEDDFDE</item>
-        <item name="cSnackbar">#FF3C2826</item>
-        <item name="cSnackbarText">#FFEDDFDE</item>
         <item name="cTrack">#FFD4B6B3</item>
     </style>
     <style name="Theme.Clock.Apricot" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE5CBBA</item>
         <item name="cSurface">#FFEADFD9</item>
         <item name="cSurface2">#FFDAC0B0</item>
@@ -1140,15 +943,11 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFEADFD9</item>
-        <item name="cSnackbar">#FF3A2A1F</item>
-        <item name="cSnackbarText">#FFEADFD9</item>
         <item name="cTrack">#FFD2B9A8</item>
     </style>
     <style name="Theme.Clock.Celadon" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFB8D9D0</item>
         <item name="cSurface">#FFDAE6E4</item>
         <item name="cSurface2">#FFAECEC5</item>
@@ -1162,15 +961,11 @@
         <item name="cWarning">#FF784F0A</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFDAE6E4</item>
-        <item name="cSnackbar">#FF1D332D</item>
-        <item name="cSnackbarText">#FFDAE6E4</item>
         <item name="cTrack">#FFA6C7BE</item>
     </style>
     <style name="Theme.Clock.SeaMist" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFB7D8DF</item>
         <item name="cSurface">#FFD7E5E8</item>
         <item name="cSurface2">#FFADCDD4</item>
@@ -1184,15 +979,11 @@
         <item name="cWarning">#FF784F0A</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFD7E5E8</item>
-        <item name="cSnackbar">#FF1B3237</item>
-        <item name="cSnackbarText">#FFD7E5E8</item>
         <item name="cTrack">#FFA5C6CD</item>
     </style>
     <style name="Theme.Clock.Khaki" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFD0D4B3</item>
         <item name="cSurface">#FFE2E4D7</item>
         <item name="cSurface2">#FFC5C9A9</item>
@@ -1206,15 +997,11 @@
         <item name="cWarning">#FF784F0A</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFE2E4D7</item>
-        <item name="cSnackbar">#FF2E301E</item>
-        <item name="cSnackbarText">#FFE2E4D7</item>
         <item name="cTrack">#FFBEC2A1</item>
     </style>
     <style name="Theme.Clock.SageLeaf" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFC4D7C3</item>
         <item name="cSurface">#FFDBE5DD</item>
         <item name="cSurface2">#FFB9CCB8</item>
@@ -1228,15 +1015,11 @@
         <item name="cWarning">#FF784F0A</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFDBE5DD</item>
-        <item name="cSnackbar">#FF253224</item>
-        <item name="cSnackbarText">#FFDBE5DD</item>
         <item name="cTrack">#FFB2C5B1</item>
     </style>
     <style name="Theme.Clock.Lilac" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFDCCAE2</item>
         <item name="cSurface">#FFE7DFEA</item>
         <item name="cSurface2">#FFD1BFD7</item>
@@ -1250,15 +1033,11 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFE7DFEA</item>
-        <item name="cSnackbar">#FF342938</item>
-        <item name="cSnackbarText">#FFE7DFEA</item>
         <item name="cTrack">#FFCAB8CF</item>
     </style>
     <style name="Theme.Clock.DustyRose" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFE5C7D3</item>
         <item name="cSurface">#FFEBDFE3</item>
         <item name="cSurface2">#FFDABCC8</item>
@@ -1272,15 +1051,11 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFEBDFE3</item>
-        <item name="cSnackbar">#FF3A282F</item>
-        <item name="cSnackbarText">#FFEBDFE3</item>
         <item name="cTrack">#FFD2B5C1</item>
     </style>
     <style name="Theme.Clock.Cornflower" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFBED3E8</item>
         <item name="cSurface">#FFDBE4ED</item>
         <item name="cSurface2">#FFB4C8DD</item>
@@ -1294,15 +1069,11 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFDBE4ED</item>
-        <item name="cSnackbar">#FF222F3C</item>
-        <item name="cSnackbarText">#FFDBE4ED</item>
         <item name="cTrack">#FFACC1D5</item>
     </style>
     <style name="Theme.Clock.Iris" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Light</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Light</item>
         <item name="cBg">#FFCDCFE8</item>
         <item name="cSurface">#FFE1E1EB</item>
         <item name="cSurface2">#FFC2C4DD</item>
@@ -1316,16 +1087,12 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFE1E1EB</item>
-        <item name="cSnackbar">#FF2B2C3D</item>
-        <item name="cSnackbarText">#FFE1E1EB</item>
         <item name="cTrack">#FFBBBDD5</item>
     </style>
-    <!-- 6.6: pure black, white text, saturated colours, white borders twice as thick -->
+    <!-- pure black, white text, saturated colours, white borders twice as thick -->
     <style name="Theme.Clock.HighContrast" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:datePickerDialogTheme">@style/AppDialog.Dark</item>
-        <item name="android:timePickerDialogTheme">@style/AppDialog.Dark</item>
         <item name="cBg">#FF000000</item>
         <item name="cSurface">#FF000000</item>
         <item name="cSurface2">#FF262626</item>
@@ -1339,8 +1106,6 @@
         <item name="cWarning">#FFFFD23F</item>
         <item name="cTransfer">#FF4FC3FF</item>
         <item name="cNavBar">#FF000000</item>
-        <item name="cSnackbar">#FFFFFFFF</item>
-        <item name="cSnackbarText">#FF000000</item>
         <item name="cTrack">#FFFFFFFF</item>
         <item name="cStroke">2dp</item>
     </style>

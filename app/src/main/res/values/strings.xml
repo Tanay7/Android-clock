@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">GPS Clock</string>
-    <!-- Background and text-size names, as in Budget Tracker -->
-    <string name="size_default">Default</string>
-    <string name="size_huge">Huge</string>
-    <string name="size_large">Large</string>
-    <string name="size_small">Small</string>
-    <string name="size_xl">XL</string>
+    <!-- Background names, as in Budget Tracker -->
     <string name="theme_black">AMOLED black</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>

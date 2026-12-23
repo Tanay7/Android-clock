@@ -5,7 +5,7 @@
     <attr name="cSurface" format="color" />
     <attr name="cSurface2" format="color" />
     <attr name="cOutline" format="color" />
-    <!-- 6.6: how thick the lines around cards and chips are (High contrast: thicker) -->
+    <!-- How thick the lines around cards and chips are (High contrast: thicker) -->
     <attr name="cStroke" format="dimension" />
     <attr name="cText" format="color" />
     <attr name="cText2" format="color" />
@@ -22,7 +22,5 @@
     <attr name="cHeroStart" format="color" />
     <attr name="cHeroEnd" format="color" />
     <attr name="cNavBar" format="color" />
-    <attr name="cSnackbar" format="color" />
-    <attr name="cSnackbarText" format="color" />
     <attr name="cTrack" format="color" />
 </resources>

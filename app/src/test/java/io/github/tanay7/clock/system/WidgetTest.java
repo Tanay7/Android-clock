@@ -6,14 +6,18 @@ import static org.junit.Assert.assertTrue;
 import android.app.Application;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.util.SizeF;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.RemoteViews;
 import android.widget.TextClock;
 import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.HashSet;
+import java.util.Set;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -35,7 +39,7 @@ public class WidgetTest {
 
     private View inflate(int layout, int wDp, int hDp, String name) {
         FrameLayout parent = new FrameLayout(app);
-        View v = ZonesWidget.layout(app, layout).apply(app, parent);
+        View v = ZonesWidget.layout(app, layout, 4).apply(app, parent);
         int w = px(wDp), h = px(hDp);
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
@@ -73,5 +77,23 @@ public class WidgetTest {
             assertEquals("h:mm a", t.getFormat12Hour().toString());
             assertTrue(p.zone(3).equals("America/Chicago"));
         }
+    }
+
+    /** Every size the launcher can give: two rows when there is height, else as many zones as fit. */
+    @Test
+    public void layoutForEverySize() {
+        RemoteViews all = ZonesWidget.views(app);
+        Set<RemoteViews> seen = new HashSet<>();
+        for (int w = 110; w <= 900; w += 10) {
+            for (int h = 40; h <= 700; h += 10) {
+                RemoteViews chosen = all.getRemoteViewsToApply(app, new SizeF(w, h));
+                boolean grid = chosen.getLayoutId() == R.layout.widget_zones;
+                assertEquals(w + "×" + h, w >= 140 && h >= 110, grid);
+                if (grid || !seen.add(chosen)) continue;
+                View v = chosen.apply(app, new FrameLayout(app));
+                assertEquals(w + "×" + h, w >= 270 ? View.VISIBLE : View.GONE, v.findViewById(R.id.w_zone3).getVisibility());
+            }
+        }
+        assertEquals(2, seen.size()); // the row of two and the row of four
     }
 }

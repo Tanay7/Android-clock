@@ -22,10 +22,9 @@ public class CoreTest {
         assertEquals(37, TimeMath.taiMinusUtc(1_800_000_000L));
     }
 
-    @Test public void gpsRoundTrip() {
+    @Test public void gpsToUtc() {
         long unix = 1_796_400_000_123_456_789L; // 2026-12-04
-        long gps = TimeMath.gpsNanosFromUnix(unix);
-        assertEquals(unix - TimeMath.GPS_EPOCH_UNIX_S * S + 18 * S, gps);
+        long gps = unix - TimeMath.GPS_EPOCH_UNIX_S * S + 18 * S;
         assertEquals(unix, TimeMath.unixNanosFromGps(gps, -1));
         assertEquals(unix, TimeMath.unixNanosFromGps(gps, 18));
         assertEquals(TimeMath.GPS_EPOCH_UNIX_S * S, TimeMath.unixNanosFromGps(0, -1));
@@ -107,7 +106,6 @@ public class CoreTest {
         try (InputStream in = new FileInputStream(new java.io.File("src/main/assets/tzgrid.bin").exists() ? "src/main/assets/tzgrid.bin" : "app/src/main/assets/tzgrid.bin")) {
             f = new ZoneFinder(in);
         }
-        assertTrue(f.zoneCount() > 400);
         assertEquals("Europe/Paris", f.find(48.86, 2.35).zone);
         assertEquals("Asia/Kolkata", f.find(19.07, 72.88).zone);         // Mumbai
         assertEquals("America/New_York", f.find(40.71, -74.0).zone);
@@ -169,15 +167,15 @@ public class CoreTest {
         for (int t = 0; t < 30; t++) {
             el = 50 * S + t * S;
             long jitter = Math.round(r.nextGaussian() * 2000);
-            m.addRaw(el + off + Math.round(ppm * (el - 50 * S)) + jitter, el, 2000, -1, 4);
+            m.addRaw(el + off + Math.round(ppm * (el - 50 * S)) + jitter, el, 2000, -1);
         }
         long truth = el + off + Math.round(ppm * (el - 50 * S));
         long err = m.utcNanos(el, 0) - truth;
         assertTrue("fit error " + err, Math.abs(err) < 1500);
         assertTrue(m.uncertaintyNs(el) < 2000);
-        // a clock discontinuity starts the window again
-        m.addRaw(el + S + off + 5_000_000, el + S, 2000, -1, 5);
-        assertEquals(el + S + off + 5_000_000, m.utcNanos(el + S, 0));
+        // a real 5 ms step is followed at its third reading
+        for (int k = 1; k <= 3; k++) m.addRaw(el + k * S + off + 5_000_000, el + k * S, 2000, -1);
+        assertEquals(el + 3 * S + off + 5_000_000, m.utcNanos(el + 3 * S, 0));
     }
 
     @Test public void rawKalman() {
@@ -195,7 +193,7 @@ public class CoreTest {
                 phase += rate;
             }
             long glitch = t == 300 ? 5_000_000 : 0;
-            m.addRaw(el + off + Math.round(phase + r.nextGaussian() * 50_000) + glitch, el, 50_000, 18, 2);
+            m.addRaw(el + off + Math.round(phase + r.nextGaussian() * 50_000) + glitch, el, 50_000, 18);
         }
         long truth = el + off + Math.round(phase);
         long err = m.utcNanos(el, 0) - truth;
@@ -212,18 +210,18 @@ public class CoreTest {
     @Test public void seedFromLastFix() {
         ClockModel m = new ClockModel();
         long off = 1_796_400_000L * S;
-        assertTrue(m.seed(Math.floorDiv(100 * S + off, TimeMath.NS_PER_MS), 100 * S, 160 * S));
+        assertTrue(m.seed(Math.floorDiv(100 * S + off, TimeMath.NS_PER_MS), 100 * S, 1e6, 160 * S));
         assertEquals(ClockModel.SRC_RESTORED, m.source(160 * S));
         assertEquals(1e6 + 60e9 * 20e-6, m.uncertaintyNs(160 * S), 1);
-        assertFalse(m.seed(1, 200 * S, 160 * S)); // from the future: refused
-        m.addRaw(150 * S + off, 150 * S, 50, 18, 0);
-        assertFalse(m.seed(Math.floorDiv(100 * S + off, TimeMath.NS_PER_MS), 100 * S, 160 * S)); // worse than what we have
+        assertFalse(m.seed(1, 200 * S, 1e6, 160 * S)); // from the future: refused
+        m.addRaw(150 * S + off, 150 * S, 50, 18);
+        assertFalse(m.seed(Math.floorDiv(100 * S + off, TimeMath.NS_PER_MS), 100 * S, 1e6, 160 * S)); // worse than what we have
     }
 
     @Test public void rawBeatsFixes() {
         ClockModel m = new ClockModel();
         long off = 1_796_400_000L * S;
-        m.addRaw(10 * S + off + 7, 10 * S, 30, 18, 0);
+        m.addRaw(10 * S + off + 7, 10 * S, 30, 18);
         m.addFix(Math.floorDiv(11 * S + off, TimeMath.NS_PER_MS) - 50, 11 * S, 0); // a worse fix
         assertEquals(ClockModel.SRC_GNSS_RAW, m.source(11 * S));
         assertEquals(11 * S + off + 7, m.utcNanos(11 * S, 0));

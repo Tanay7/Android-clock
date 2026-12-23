@@ -31,7 +31,7 @@
         <!-- Home-screen widget: the four time zones from the Clock screen -->
         <receiver
             android:name=".system.ZonesWidget"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

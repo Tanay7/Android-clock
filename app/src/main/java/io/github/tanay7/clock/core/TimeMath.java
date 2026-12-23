@@ -1,8 +1,8 @@
 package io.github.tanay7.clock.core;
 
 /**
- * Time scales and calendar arithmetic, all integer or double maths with no allocation, so the clock
- * can run them on every frame. Pure Java: unit-tested on the JVM.
+ * Time scales, calendar arithmetic and number formatting. What runs on every frame ({@link #hms} and
+ * {@link #pad}) does not allocate.
  */
 public final class TimeMath {
 
@@ -74,9 +74,19 @@ public final class TimeMath {
         return unixNs - leap * NS_PER_S;
     }
 
-    /** GPS time in nanoseconds since the GPS epoch from Unix nanoseconds (UTC). */
-    public static long gpsNanosFromUnix(long unixNs) {
-        return unixNs - GPS_EPOCH_UNIX_S * NS_PER_S + gpsMinusUtc(Math.floorDiv(unixNs, NS_PER_S)) * NS_PER_S;
+    /**
+     * Checks a raw GPS time against the UTC of a position fix at the same moment: the GPS − UTC to use
+     * (the receiver's, else the table's), or -1 when neither agrees. A fix may be stamped up to 0.9 s
+     * late, which puts the raw time ahead of it; a leap-second error is a whole second, so it never fits.
+     */
+    public static int agreeingLeap(long gpsNs, int receiverLeap, long fixUnixNs) {
+        if (receiverLeap >= 0 && agrees(unixNanosFromGps(gpsNs, receiverLeap) - fixUnixNs)) return receiverLeap;
+        long unixNs = unixNanosFromGps(gpsNs, -1);
+        return agrees(unixNs - fixUnixNs) ? gpsMinusUtc(Math.floorDiv(unixNs, NS_PER_S)) : -1;
+    }
+
+    private static boolean agrees(long rawAheadNs) {
+        return rawAheadNs > -100 * NS_PER_MS && rawAheadNs < 900 * NS_PER_MS;
     }
 
     /** Modified Julian Date (UTC) from Unix milliseconds. */
@@ -142,7 +152,7 @@ public final class TimeMath {
 
     /** ISO day of week, Monday 1 … Sunday 7. */
     public static int isoDow(long days) {
-        return (int) Math.floorMod(days + 3, 7) + 1;
+        return Math.floorMod(days + 3, 7) + 1;
     }
 
     public static int dayOfYear(long days) {
@@ -162,15 +172,17 @@ public final class TimeMath {
 
     // ------------------------------------------------------------------ formatting
 
-    public static final String[] DOW = {"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"};
-    public static final String[] MON = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT",
-            "NOV", "DEC"};
-
     public static void pad(StringBuilder b, long v, int width) {
-        String s = Long.toString(Math.abs(v));
-        if (v < 0) b.append('-');
-        for (int i = s.length(); i < width; i++) b.append('0');
-        b.append(s);
+        if (v < 0) {
+            b.append('-');
+            v = -v;
+        }
+        long p = 10;
+        for (int i = 1; i < width; i++) {
+            if (v < p) b.append('0');
+            p *= 10;
+        }
+        b.append(v);
     }
 
     /** "HH:MM:SS" (or 12-hour "hh:MM:SS") of a millisecond-of-day. */
@@ -224,14 +236,15 @@ public final class TimeMath {
         return b.toString();
     }
 
-    /** A duration in nanoseconds with a fitting unit: "420 ns", "3.2 µs", "12.4 ms", "1.20 s". */
+    /** A duration in nanoseconds with a fitting unit: "420 ns", "3.20 µs", "12.4 ms", "1.20 s". */
     public static String duration(double ns) {
         double a = Math.abs(ns);
-        if (a < 1_000) return Math.round(ns) + " ns";
-        if (a < 1_000_000) return fixed(ns / 1e3, a < 10_000 ? 2 : 1) + " µs";
-        if (a < 1_000_000_000) return fixed(ns / 1e6, a < 10_000_000 ? 2 : 1) + " ms";
-        if (a < 120e9) return fixed(ns / 1e9, 2) + " s";
-        if (a < 7200e9) return fixed(ns / 60e9, 1) + " min";
+        // limits just below the next unit, so that rounding never shows "1000.0 µs"
+        if (a < 999.5) return Math.round(ns) + " ns";
+        if (a < 999_950) return fixed(ns / 1e3, a < 9_995 ? 2 : 1) + " µs";
+        if (a < 999_950_000) return fixed(ns / 1e6, a < 9_995_000 ? 2 : 1) + " ms";
+        if (a < 119.995e9) return fixed(ns / 1e9, 2) + " s";
+        if (a < 7197e9) return fixed(ns / 60e9, 1) + " min";
         return fixed(ns / 3600e9, 1) + " h";
     }
 
