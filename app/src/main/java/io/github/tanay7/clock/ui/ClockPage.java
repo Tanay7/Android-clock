@@ -82,7 +82,7 @@ final class ClockPage {
         left.addView(hero, hl);
         int on = ui.onPrimary;
         zoneLine = ui.text("", 15, Ui.alpha(on, 0xE0), true);
-        zoneLine.setOnClickListener(v -> a.zoneMode());
+        zoneLine.setOnClickListener(v -> a.topZone());
         hero.addView(zoneLine);
         big = new BigTime(a, ui, 76, on);
         big.setPadding(0, ui.dp(6), 0, ui.dp(2));
@@ -194,8 +194,9 @@ final class ClockPage {
         }
 
         // hero
-        Ui.set(zoneLine, city(home.getID()) + (dst.abbreviation.isEmpty() ? "" : " · " + dst.abbreviation)
-                + " · UTC" + TimeMath.offset(dst.offsetMs));
+        String place = city(home.getID());
+        Ui.set(zoneLine, place.equals("UTC") ? "UTC · Coordinated Universal Time"
+                : place + (dst.abbreviation.isEmpty() ? "" : " · " + dst.abbreviation) + " · UTC" + TimeMath.offset(dst.offsetMs));
         long second = Math.floorDiv(utcMs, 1000);
         if (second != lastDateSecond || !dateZone.equals(home.getID())) {
             lastDateSecond = second;

@@ -438,21 +438,24 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         gpsZone = r;
         if (!r.zone.equals(prefs.gpsZone())) {
             prefs.put("gpsZone", r.zone);
-            if (prefs.zoneMode() == Prefs.ZONE_GPS) resolveHome();
+            if (prefs.topMode() == Prefs.TOP_GPS) resolveHome();
         }
     }
 
     private void resolveHome() {
         String id;
-        switch (prefs.zoneMode()) {
-            case Prefs.ZONE_GPS:
+        switch (prefs.topMode()) {
+            case Prefs.TOP_DEVICE:
+                id = TimeZone.getDefault().getID();
+                break;
+            case Prefs.TOP_GPS:
                 id = prefs.gpsZone().isEmpty() ? TimeZone.getDefault().getID() : prefs.gpsZone();
                 break;
-            case Prefs.ZONE_FIXED:
-                id = prefs.zoneId();
+            case Prefs.TOP_FIXED:
+                id = prefs.topZone();
                 break;
             default:
-                id = TimeZone.getDefault().getID();
+                id = "UTC";
         }
         home = TimeZone.getTimeZone(id);
         lastTickMs = 0;
@@ -467,20 +470,20 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         });
     }
 
-    void zoneMode() {
+    void topZone() {
         String device = TimeZone.getDefault().getID();
         String gps = prefs.gpsZone().isEmpty() ? "after the first fix" : prefs.gpsZone();
-        String[] items = {"Phone's time zone (" + device + ")", "From GPS position, offline (" + gps + ")", "Choose a time zone…"};
-        new AlertDialog.Builder(this).setTitle("Your time zone").setSingleChoiceItems(items, prefs.zoneMode(), (d, which) -> {
+        String[] items = {"UTC", "Phone's time zone (" + device + ")", "From GPS position, offline (" + gps + ")", "Choose a time zone…"};
+        new AlertDialog.Builder(this).setTitle("Top card").setSingleChoiceItems(items, prefs.topMode(), (d, which) -> {
             d.dismiss();
-            if (which == Prefs.ZONE_FIXED) {
-                ZonePicker.show(this, ui, "Your time zone", id -> {
-                    prefs.put("zoneMode", Prefs.ZONE_FIXED);
-                    prefs.put("zoneId", id);
+            if (which == Prefs.TOP_FIXED) {
+                ZonePicker.show(this, ui, "Top card", id -> {
+                    prefs.put("topMode", Prefs.TOP_FIXED);
+                    prefs.put("topZone", id);
                     resolveHome();
                 });
             } else {
-                prefs.put("zoneMode", which);
+                prefs.put("topMode", which);
                 resolveHome();
             }
         }).show();
@@ -493,7 +496,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                 "Background: " + getString(Appearance.THEME_NAMES[clamp(prefs.theme(), Appearance.THEME_NAMES.length)]),
                 "Accent colour: " + Appearance.ACCENT_NAMES[clamp(prefs.accent(), Appearance.ACCENT_NAMES.length)],
                 "Font for the time: " + Prefs.FONTS[clamp(prefs.font(), Prefs.FONTS.length)],
-                "Your time zone: " + home.getID(),
+                "Top card: " + home.getID(),
                 "24-hour clock: " + onOff(prefs.h24()),
                 "Show milliseconds: " + onOff(prefs.millis()),
                 "Keep the screen on: " + onOff(prefs.keepOn()),
@@ -512,7 +515,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
                         recreate();
                     }).show();
                     break;
-                case 3: zoneMode(); break;
+                case 3: topZone(); break;
                 case 4:
                     toggle("h24", !prefs.h24());
                     ZonesWidget.updateAll(this);

@@ -67,6 +67,7 @@ public class ScreensTest {
         app = RuntimeEnvironment.getApplication();
         new Prefs(app).sp.edit().clear().commit();
         ShadowSystemClock.advanceBy(Duration.ofMinutes(20)); // a phone that has been on a while
+        new Prefs(app).put("topMode", Prefs.TOP_DEVICE); // the default, UTC, has its own test
         // the phone's own clock: 37 ms fast
         final long bootAtWall = TRUE_MS + 37 - SystemClock.elapsedRealtime();
         MainActivity.wallMs = () -> bootAtWall + SystemClock.elapsedRealtime();
@@ -283,6 +284,20 @@ public class ScreensTest {
         assertTrue(has(a, "Kolkata · IST · UTC+05:30") || has(a, "Kolkata · UTC+05:30"));
         assertTrue(!has(a, "GMT+05:30"));
         shot(a, "small-12h");
+    }
+
+    /** A new install shows UTC on the top card, and so does an update over any earlier choice. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    public void utcOnTopByDefault() {
+        new Prefs(app).sp.edit().clear().putInt("zoneMode", 2).putString("zoneId", "Asia/Kolkata").commit(); // as 2.0.0 left them
+        MainActivity a = open();
+        a.show(0);
+        run(300);
+        assertEquals("UTC", a.home.getID());
+        assertTrue(has(a, "UTC · Coordinated Universal Time"));
+        assertTrue(has(a, "+5 h 30 min · today")); // Kolkata, from UTC
+        shot(a, "utc-1-clock");
     }
 
     /** A resize or rotation rebuilds the screen; the sync and the tab stay. */

@@ -6,7 +6,8 @@ import android.content.SharedPreferences;
 /** Settings, kept on the phone only. */
 public final class Prefs {
 
-    static final int ZONE_DEVICE = 0, ZONE_GPS = 1, ZONE_FIXED = 2;
+    /** What the top card shows: UTC, the phone's zone, the zone at the GPS position or a chosen one. */
+    static final int TOP_UTC = 0, TOP_DEVICE = 1, TOP_GPS = 2, TOP_FIXED = 3;
     static final String[] FONTS = {"Inter", "Mono", "Condensed", "Light"};
     /** The four zones on the Clock screen and the home-screen widget. */
     static final String[] DEFAULT_ZONES = {"Asia/Kolkata", "Europe/Dublin", "America/Denver", "America/Chicago"};
@@ -27,8 +28,8 @@ public final class Prefs {
     boolean displayLead() { return sp.getBoolean("lead", true); }
     /** Asks for the display's highest refresh rate: shorter frames, so the time seen is closer. */
     boolean maxHz() { return sp.getBoolean("maxHz", true); }
-    int zoneMode() { return sp.getInt("zoneMode", ZONE_DEVICE); }
-    String zoneId() { return sp.getString("zoneId", "UTC"); }
+    int topMode() { return sp.getInt("topMode", TOP_UTC); }
+    String topZone() { return sp.getString("topZone", "UTC"); }
     String gpsZone() { return sp.getString("gpsZone", ""); }
     String sync() { return sp.getString("sync", ""); }
     int syncBoot() { return sp.getInt("syncBoot", -1); }
