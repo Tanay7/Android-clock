@@ -2,6 +2,8 @@ package io.github.tanay7.clock.ui;
 
 import static org.junit.Assert.assertTrue;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.text.Layout;
 import android.view.View;
 import android.widget.TextView;
@@ -43,6 +45,41 @@ public class LayoutTest extends Phone {
     @Test
     public void hindi() {
         nothingIsCutOff("hi");
+    }
+
+    /** Some phones replace every font (e.g. by handwriting), and then digits can differ in width: the time shook. */
+    @Test
+    public void digitsStayInPlaceInAnyFont() {
+        MainActivity a = open();
+        for (boolean tabular : new boolean[]{true, false}) {
+            BigTime t = new BigTime(a, a.ui, 76, 0xFF000000);
+            if (!tabular) {
+                t.big.setFontFeatureSettings(null); // Inter's own digits: the 1 is narrow
+                t.small.setFontFeatureSettings(null);
+                assertTrue(t.big.measureText("1") < 0.9f * t.big.measureText("0"));
+            }
+            t.measure(View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+            t.layout(0, 0, t.getMeasuredWidth(), t.getMeasuredHeight());
+            int least = Integer.MAX_VALUE, most = 0;
+            for (long ms : new long[]{40_271_000, 40_271_111, 42_000_888, 36_488_000, 32_888_888}) { // 11:11:11 … 09:08:08 AM
+                t.set(ms, false, true);
+                Bitmap b = Bitmap.createBitmap(t.getWidth(), t.getHeight(), Bitmap.Config.ARGB_8888);
+                t.draw(new Canvas(b));
+                int right = rightEdge(b);
+                least = Math.min(least, right);
+                most = Math.max(most, right);
+            }
+            assertTrue("the end of AM/PM moves from " + least + " to " + most, most - least <= 1);
+            assertTrue("fits", most < t.getWidth());
+        }
+    }
+
+    /** The last column with ink, above the bar for the seconds. */
+    private static int rightEdge(Bitmap b) {
+        for (int x = b.getWidth() - 1; x >= 0; x--) {
+            for (int y = 0; y < b.getHeight() * 3 / 4; y++) if (b.getPixel(x, y) >>> 24 > 128) return x;
+        }
+        return -1;
     }
 
     private void nothingIsCutOff(String language) {

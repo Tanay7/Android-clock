@@ -24,8 +24,8 @@ SRC="$ROOT/app/src/main"
 APP_ID=io.github.tanay7.clock
 MIN_SDK=36
 TARGET_SDK=37
-VERSION_CODE=3
-VERSION_NAME=2.1.0
+VERSION_CODE=4
+VERSION_NAME=2.1.1
 
 KEYSTORE="${KEYSTORE:-$HOME/.gps-clock/release.jks}"
 KEY_ALIAS="${KEY_ALIAS:-clock}"

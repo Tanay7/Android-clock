@@ -16,12 +16,17 @@ import io.github.tanay7.clock.core.TimeMath;
  */
 final class BigTime extends View {
 
+    private static final String DIGITS = "0123456789";
+
     private final Ui ui;
-    private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG),
+    final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG),
             bar = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final StringBuilder a = new StringBuilder(12), b = new StringBuilder(8);
     private final char[] chars = new char[16];
     private float ascent;
+    /** The width of the widest digit, and whether all are that wide (a phone's own font can replace the app's). */
+    private float bigDigit, smallDigit;
+    private boolean bigEven, smallEven;
     private long msOfDay;
     private boolean h24 = true, showMs = true;
     private final float maxPx;
@@ -67,9 +72,14 @@ final class BigTime extends View {
         int w = MeasureSpec.getSize(ws);
         big.setTextSize(100);
         small.setTextSize(42);
-        float k = (w - getPaddingLeft() - getPaddingRight()) / (big.measureText("88:88:88") + small.measureText(" .888 PM"));
+        float k = (w - getPaddingLeft() - getPaddingRight()) / (6 * widest(big) + big.measureText("::")
+                + 3 * widest(small) + small.measureText(" . PM"));
         big.setTextSize(Math.max(1, Math.min(maxPx, 100 * k)));
         small.setTextSize(big.getTextSize() * 0.42f);
+        bigDigit = widest(big);
+        smallDigit = widest(small);
+        bigEven = even(big, bigDigit);
+        smallEven = even(small, smallDigit);
         Paint.FontMetrics fm = big.getFontMetrics();
         ascent = fm.ascent;
         int h = (int) Math.ceil(-ascent * 0.92f + fm.descent * 0.4f) + ui.dp(12) + getPaddingTop() + getPaddingBottom();
@@ -87,9 +97,9 @@ final class BigTime extends View {
         if (!h24) b.append(amPm());
         float x = getPaddingLeft(), base = getPaddingTop() - ascent * 0.92f;
         big.setColor(color);
-        draw(c, a, x, base, big);
+        float end = draw(c, a, x, base, big, bigEven ? 0 : bigDigit);
         small.setColor(Ui.alpha(color, 0xC8));
-        draw(c, b, x + big.measureText(a, 0, a.length()) + ui.dp(2), base, small);
+        draw(c, b, end + ui.dp(2), base, small, smallEven ? 0 : smallDigit);
         // the second, sweeping
         float y = getHeight() - getPaddingBottom() - ui.dp(3), w = getWidth() - getPaddingLeft() - getPaddingRight();
         bar.setColor(track);
@@ -98,9 +108,34 @@ final class BigTime extends View {
         c.drawLine(x, y, x + w * (msOfDay % 1000) / 1000f, y, bar);
     }
 
-    private void draw(Canvas c, StringBuilder sb, float x, float y, Paint p) {
+    private static float widest(Paint p) {
+        float w = 0;
+        for (int i = 0; i < 10; i++) w = Math.max(w, p.measureText(DIGITS, i, i + 1));
+        return w;
+    }
+
+    private static boolean even(Paint p, float widest) {
+        for (int i = 0; i < 10; i++) if (widest - p.measureText(DIGITS, i, i + 1) > 0.01f * widest) return false;
+        return true;
+    }
+
+    /**
+     * Draws the text and returns where it ends. With a digit width, each digit is centred in a space of
+     * that width, so that a font whose digits differ in width does not make the time shake.
+     */
+    private float draw(Canvas c, StringBuilder sb, float x, float y, Paint p, float digit) {
         int n = sb.length();
-        sb.getChars(0, n, chars, 0);
-        c.drawText(chars, 0, n, x, y, p);
+        for (int i = 0; i < n; i++) chars[i] = sb.charAt(i);
+        if (digit == 0) {
+            c.drawText(chars, 0, n, x, y, p);
+            return x + p.measureText(chars, 0, n);
+        }
+        for (int i = 0; i < n; i++) {
+            float w = p.measureText(chars, i, 1);
+            boolean isDigit = chars[i] >= '0' && chars[i] <= '9';
+            c.drawText(chars, i, 1, isDigit ? x + (digit - w) / 2 : x, y, p);
+            x += isDigit ? digit : w;
+        }
+        return x;
     }
 }

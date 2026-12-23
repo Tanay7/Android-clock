@@ -103,8 +103,8 @@ No Android Studio or SDK is needed:
 ./scripts/build-apks.sh     # → build/manual/GpsClock.apk (universal), .apks and .aab
 ```
 
-Or open the project in Android Studio (Gradle 9.5, AGP 9.3). compileSdk 37, minSdk 36, targetSdk 37,
-plain Java with no libraries.
+Or use Gradle (`./gradlew assembleRelease lintDebug`, needs the Android SDK) or Android Studio: Gradle
+9.5, AGP 9.3, compileSdk 37, minSdk 36, targetSdk 37, plain Java with no libraries.
 
 ## Tests
 
@@ -123,7 +123,8 @@ They run on simulated phones ([Robolectric](https://robolectric.org)), not on re
 - `DataflowTest`: from a simulated receiver to the digits on screen: bad data, holdover, location off,
   permission refused, updates from older versions, daylight saving ending, every zone.
 - `ScreensTest`, `LayoutTest`: both screens on phones, a foldable, a tablet and a desktop window; no
-  text is cut off at any text size, in English, German, Arabic and Hindi.
+  text is cut off at any text size, in English, German, Arabic and Hindi, and the digits stay in
+  place when the phone's own font replaces the app's.
 - `CombinationsTest`: 512 combinations of the settings, and all 59 backgrounds with all 52 accents.
 - `MonkeyTest`: a random user on three devices with a random receiver; after each step the clock must
   agree with itself and with the truth.
