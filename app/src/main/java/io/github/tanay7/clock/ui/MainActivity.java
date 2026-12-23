@@ -214,8 +214,10 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
 
         pageFrame = new FrameLayout(this);
         main.addView(pageFrame, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1));
-        clock = new ClockPage(this, ui, wide);
-        precision = new PrecisionPage(this, ui, wide);
+        // two columns need the room for them, which large text takes away
+        boolean columns = Ui.widthDp(this) >= 600 * Math.max(1, getResources().getConfiguration().fontScale);
+        clock = new ClockPage(this, ui, columns);
+        precision = new PrecisionPage(this, ui, columns);
 
         View nav = wide ? rail() : bottomNav();
         if (wide) {

@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.TimeZone;
 
 import org.junit.After;
@@ -98,9 +99,10 @@ public class ScreensTest {
         long trueNow = TRUE_MS * TimeMath.NS_PER_MS + 2_400_000; // a little later than the phone thinks
         skyUtcNs = trueNow;
         skyEl = el;
+        Random noise = new Random(1); // stamps that vary by 20 µs, on a receiver that claims ± 46 µs
         for (int k = 0; k < 40; k++) {
             long at = el - (39 - k) * TimeMath.NS_PER_S;
-            e.model.addRaw(trueNow - (el - at), at, 18, 18);
+            e.model.addRaw(trueNow - (el - at) + Math.round(noise.nextGaussian() * 20_000), at, 46_000, 18);
             e.model.addFix((trueNow - (el - at)) / TimeMath.NS_PER_MS - 3, at, 0);
         }
         Location l = new Location("gps");
@@ -115,7 +117,7 @@ public class ScreensTest {
         e.fixElapsedNs = el;
         e.running = e.providerOn = e.rawUsable = true;
         e.rawNote = "locked";
-        e.rawUncNs = 14;
+        e.rawUncNs = 46_000;
         e.ttffMs = 4210;
         e.startedElapsedNs = el - 45 * TimeMath.NS_PER_S;
         int[] types = {1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 6, 6, 6, 6, 5, 5, 5, 5, 4, 2, 7, 1};
@@ -205,6 +207,10 @@ public class ScreensTest {
         long ahead = a.el - SystemClock.elapsedRealtimeNanos();
         assertTrue("lead " + ahead, a.leadNs >= 0 && ahead > -20 * TimeMath.NS_PER_MS && ahead < 100 * TimeMath.NS_PER_MS);
         assertTrue(clockText(a).startsWith("09:41:2"));
+        new Prefs(app).put("topMode", Prefs.TOP_UTC);
+        a.resolveHome();
+        run(300);
+        assertEquals("UTC", a.home.getID());
         shot(a, size + "-1-clock");
         a.show(1);
         run(300);

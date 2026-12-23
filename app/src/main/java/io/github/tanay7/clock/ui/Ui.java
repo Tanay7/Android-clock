@@ -104,12 +104,19 @@ final class Ui {
         if (tabular) p.setFontFeatureSettings("tnum");
     }
 
-    /** Shrinks a one-line text to fit its width and height. */
-    static void fit(TextView v, int minSp, int maxSp) {
+    /** Shrinks a one-line text to its width; returns the height it needs at most, without padding. */
+    int fit(TextView v, float maxSp) {
+        // with a large text setting the card's width is the limit, so it need not grow by all of it
+        float max = Math.min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, maxSp, c.getResources().getDisplayMetrics()), dp(maxSp * 1.3f));
         v.setMaxLines(1);
         // auto-size ignores the width of a horizontally scrolling (single-line) text
         v.setHorizontallyScrolling(false);
-        v.setAutoSizeTextTypeUniformWithConfiguration(minSp, maxSp, 1, TypedValue.COMPLEX_UNIT_SP);
+        v.setAutoSizeTextTypeUniformWithConfiguration(dp(8), Math.round(max), 1, TypedValue.COMPLEX_UNIT_PX);
+        Paint.FontMetrics m = new Paint.FontMetrics();
+        Paint p = new Paint(v.getPaint());
+        p.setTextSize(max);
+        p.getFontMetrics(m);
+        return (int) Math.ceil(m.bottom - m.top) + 1;
     }
 
     /** A rounded card (as in Budget Tracker), added to a parent column. */
@@ -163,8 +170,6 @@ final class Ui {
         v.setTypeface(digits);
         if (tabular) v.setFontFeatureSettings("tnum");
         v.setGravity(Gravity.END);
-        v.setMaxLines(2);
-        v.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(0, WRAP, 1);
         vl.setMarginStart(dp(12));
         r.addView(v, vl);

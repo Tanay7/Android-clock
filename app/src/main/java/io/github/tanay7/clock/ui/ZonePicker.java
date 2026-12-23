@@ -20,7 +20,10 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 import io.github.tanay7.clock.core.DstInfo;
 import io.github.tanay7.clock.core.TimeMath;
@@ -34,21 +37,31 @@ final class ZonePicker {
 
     private ZonePicker() {}
 
+    /** Abbreviations found so far, by language, zone and daylight saving: looking them up is slow. */
+    private static final Map<String, String> NAMES = new ConcurrentHashMap<>();
+    private static final Pattern LEADING_ZERO = Pattern.compile("([+-])0");
+
     /** One zone: its id and offset, its abbreviation once known, and the text searched. */
     private static final class Zone {
-        final String id, offset;
-        volatile String abbreviation = "";
+        final String id, offset, key;
+        final TimeZone tz;
+        final boolean dst;
+        volatile String abbreviation;
         volatile String search;
 
-        Zone(String id, long now) {
+        Zone(String id, long now, String language) {
             this.id = id;
-            offset = "UTC" + TimeMath.offset(TimeZone.getTimeZone(id).getOffset(now));
+            tz = TimeZone.getTimeZone(id);
+            dst = tz.inDaylightTime(new Date(now));
+            offset = "UTC" + TimeMath.offset(tz.getOffset(now));
+            key = language + id + dst;
+            abbreviation = NAMES.getOrDefault(key, "");
             index();
         }
 
         /** Offsets are found with and without the leading zero: "+05:30", "+5:30". */
         void index() {
-            search = (id.replace('_', ' ') + " " + offset + " " + offset.replaceFirst("([+-])0", "$1") + " " + abbreviation).toLowerCase(Locale.ROOT);
+            search = (id.replace('_', ' ') + " " + offset + " " + LEADING_ZERO.matcher(offset).replaceFirst("$1") + " " + abbreviation).toLowerCase(Locale.ROOT);
         }
     }
 
@@ -57,7 +70,8 @@ final class ZonePicker {
         String[] ids = TimeZone.getAvailableIDs();
         Arrays.sort(ids);
         final List<Zone> all = new ArrayList<>(ids.length);
-        for (String id : ids) all.add(new Zone(id, now));
+        String language = Locale.getDefault().toLanguageTag() + " ";
+        for (String id : ids) all.add(new Zone(id, now, language));
         final List<Zone> shown = new ArrayList<>(all);
         LinearLayout box = ui.column();
         box.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0);
@@ -102,11 +116,14 @@ final class ZonePicker {
             d.dismiss();
         });
         d.show();
-        // names take a while for some 600 zones: the list is up first
+        // the names take a while the first time: the list is up before them
+        List<Zone> unnamed = new ArrayList<>();
+        for (Zone z : all) if (!NAMES.containsKey(z.key)) unnamed.add(z);
+        if (unnamed.isEmpty()) return d;
         new Thread(() -> {
-            for (Zone z : all) {
-                TimeZone tz = TimeZone.getTimeZone(z.id);
-                z.abbreviation = DstInfo.abbreviation(tz, tz.inDaylightTime(new Date(now)));
+            for (Zone z : unnamed) {
+                z.abbreviation = DstInfo.abbreviation(z.tz, z.dst);
+                NAMES.put(z.key, z.abbreviation);
                 z.index();
             }
             list.post(filter);

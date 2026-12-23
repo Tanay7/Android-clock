@@ -40,7 +40,7 @@ final class ClockPage {
     private DstInfo shown;
     private long shownDay;
 
-    ClockPage(MainActivity a, Ui ui, boolean wide) {
+    ClockPage(MainActivity a, Ui ui, boolean columns) {
         this.a = a;
         this.ui = ui;
         view = new ScrollView(a);
@@ -65,7 +65,7 @@ final class ClockPage {
         tip.setVisibility(View.GONE);
 
         LinearLayout left = col, right = col;
-        if (wide) {
+        if (columns) {
             LinearLayout two = ui.row();
             two.setGravity(Gravity.TOP);
             left = ui.column();
@@ -128,7 +128,7 @@ final class ClockPage {
             LinearLayout line = ui.row();
             line.setPadding(ui.dp(10), 0, ui.dp(10), 0);
             for (int k = 0; k < 2; k++) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.WRAP, 1);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.MATCH, 1); // both as high as the higher
                 lp.setMargins(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
                 line.addView(zoneCard(r * 2 + k), lp);
             }
@@ -148,14 +148,12 @@ final class ClockPage {
         city.setSingleLine(true);
         city.setEllipsize(TextUtils.TruncateAt.END);
         TextView time = ui.digits(30, ui.text, true);
-        Ui.fit(time, 14, 30);
         time.setPadding(0, ui.dp(4), 0, ui.dp(2));
+        int timeHeight = ui.fit(time, 30) + ui.dp(6);
         TextView info = ui.text("", 12, ui.text2, false);
-        info.setSingleLine(true);
         TextView rel = ui.text("", 12, ui.text2, false);
-        rel.setSingleLine(true);
         k.addView(city);
-        k.addView(time, new LinearLayout.LayoutParams(Ui.MATCH, ui.dp(42)));
+        k.addView(time, new LinearLayout.LayoutParams(Ui.MATCH, timeHeight));
         k.addView(info);
         k.addView(rel);
         k.setOnClickListener(v -> a.pickZone(slot));

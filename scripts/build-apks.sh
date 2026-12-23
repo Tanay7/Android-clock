@@ -3,9 +3,9 @@
 #
 # Downloads (once, checksum-verified) Google's bundletool (which ships aapt2), the d8 dexer and an
 # Android 17 (API 37) framework jar, then produces:
-#   build/manual/app.aab           Android App Bundle
-#   build/manual/GpsClock.apks  APK set (install with SAI or `bundletool install-apks`)
-#   build/manual/GpsClock.apk   universal APK (tap to install)
+#   build/manual/app.aab         Android App Bundle
+#   build/manual/GpsClock.apks   APK set (install with SAI or `bundletool install-apks`)
+#   build/manual/GpsClock.apk    universal APK (tap to install)
 #
 # The app is built for Android 16 and 17: minSdk 36, targetSdk 37.
 #
@@ -24,8 +24,8 @@ SRC="$ROOT/app/src/main"
 APP_ID=io.github.tanay7.clock
 MIN_SDK=36
 TARGET_SDK=37
-VERSION_CODE=2
-VERSION_NAME=2.0.0
+VERSION_CODE=3
+VERSION_NAME=2.1.0
 
 KEYSTORE="${KEYSTORE:-$HOME/.gps-clock/release.jks}"
 KEY_ALIAS="${KEY_ALIAS:-clock}"

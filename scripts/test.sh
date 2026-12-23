@@ -2,7 +2,7 @@
 # Runs the unit and Robolectric tests without Android Studio or the Android SDK:
 #   scripts/test.sh                 all tests
 #   scripts/test.sh CoreTest        one class (simple name)
-#   SCREENSHOTS=build/screenshots scripts/test.sh ScreensTest   also saves screenshots
+#   SCREENSHOTS=build/screenshots scripts/test.sh ScreensTest   Android 17 only, also saves screenshots
 # Compiles the app with scripts/build-apks.sh --check, fetches JUnit and Robolectric with Maven
 # (from Maven Central) once, then runs JUnit. The app tests run on Android 16 and 17 with Robolectric.
 # Each class and Android version is a process of its own, $JOBS at a time (default: one per 4 GB of
@@ -57,7 +57,9 @@ for name in "${NAMES[@]}"; do
   file=$(find app/src/test/java -name "$name.java")
   [ -n "$file" ] || { echo "No test class $name" >&2; exit 1; }
   class=$(echo "${file#app/src/test/java/}" | sed 's|/|.|g; s|\.java$||')
-  if grep -q RobolectricTestRunner "$file"; then RUNS+=("$class 36" "$class 37"); else RUNS+=("$class -"); fi
+  if ! grep -q RobolectricTestRunner "$file"; then RUNS+=("$class -")
+  elif [ -n "${SCREENSHOTS:-}" ]; then RUNS+=("$class 37") # one version, as both would write the same files
+  else RUNS+=("$class 36" "$class 37"); fi
 done
 
 if [ -z "${JOBS:-}" ]; then

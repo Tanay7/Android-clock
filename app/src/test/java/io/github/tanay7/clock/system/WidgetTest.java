@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -25,6 +26,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowSystemClock;
 
 import io.github.tanay7.clock.R;
 import io.github.tanay7.clock.ui.Prefs;
@@ -66,6 +68,7 @@ public class WidgetTest {
 
     @Test
     public void zonesFromTheApp() {
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1_796_406_087_000L)); // 2026-12-04
         Prefs p = new Prefs(app);
         app.getSharedPreferences("clock", 0).edit().putString("zone2", "Australia/Sydney").putBoolean("h24", false).commit();
         for (int[] l : new int[][]{{R.layout.widget_zones, 180, 170}, {R.layout.widget_zones_row, 360, 76}}) {

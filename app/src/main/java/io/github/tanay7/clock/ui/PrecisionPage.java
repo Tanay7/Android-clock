@@ -38,7 +38,7 @@ final class PrecisionPage {
     /** What the daylight saving card was made for. */
     private DstInfo shown;
 
-    PrecisionPage(MainActivity a, Ui ui, boolean wide) {
+    PrecisionPage(MainActivity a, Ui ui, boolean columns) {
         this.a = a;
         this.ui = ui;
         view = new ScrollView(a);
@@ -47,7 +47,7 @@ final class PrecisionPage {
         col.setPadding(0, ui.dp(4), 0, ui.dp(16));
         view.addView(col);
         LinearLayout left = col, right = col;
-        if (wide) {
+        if (columns) {
             LinearLayout two = ui.row();
             two.setGravity(Gravity.TOP);
             left = ui.column();
