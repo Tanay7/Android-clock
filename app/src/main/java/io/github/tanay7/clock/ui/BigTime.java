@@ -3,6 +3,7 @@ package io.github.tanay7.clock.ui;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -31,7 +32,7 @@ final class BigTime extends View {
         this.ui = ui;
         this.color = color;
         track = Ui.alpha(color, 0x40);
-        maxPx = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, maxSp, c.getResources().getDisplayMetrics());
+        maxPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, maxSp, c.getResources().getDisplayMetrics());
         big.setTypeface(ui.digitsBold);
         small.setTypeface(ui.digits);
         ui.tabular(big);
@@ -67,7 +68,7 @@ final class BigTime extends View {
         big.setTextSize(100);
         small.setTextSize(42);
         float k = (w - getPaddingLeft() - getPaddingRight()) / (big.measureText("88:88:88") + small.measureText(" .888 PM"));
-        big.setTextSize(Math.min(maxPx, 100 * k));
+        big.setTextSize(Math.max(1, Math.min(maxPx, 100 * k)));
         small.setTextSize(big.getTextSize() * 0.42f);
         Paint.FontMetrics fm = big.getFontMetrics();
         ascent = fm.ascent;

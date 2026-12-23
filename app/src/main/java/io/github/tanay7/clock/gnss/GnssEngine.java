@@ -4,6 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.location.GnssCapabilities;
 import android.location.GnssClock;
 import android.location.GnssMeasurementRequest;
 import android.location.GnssMeasurementsEvent;
@@ -73,6 +74,11 @@ public final class GnssEngine {
     public double rawUncNs = Double.NaN;
     public long startedElapsedNs;
 
+    /** Whether a fix has come since the receiver was started. */
+    public boolean fixedSinceStart() {
+        return fix != null && fixElapsedNs >= startedElapsedNs;
+    }
+
     /** Satellites from the last status callback. */
     public int satCount, satUsed;
     public int[] svid = new int[0], type = new int[0];
@@ -102,7 +108,7 @@ public final class GnssEngine {
     public void start() {
         if (running || !gps || !permitted(app)) return;
         ttffMs = -1;
-        noRaw("waiting");
+        awaitRaw();
         providerOn = lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
         try {
             // the receiver's last fix (from any app) gives a time at once, as holdover from that moment
@@ -148,6 +154,17 @@ public final class GnssEngine {
         noRaw(why);
     }
 
+    private void awaitRaw() {
+        boolean supported = true;
+        try {
+            GnssCapabilities c = lm.getGnssCapabilities();
+            supported = c == null || c.hasMeasurements();
+        } catch (RuntimeException ignored) {
+            // not known: wait for a reading
+        }
+        noRaw(supported ? "waiting" : "not supported by this receiver");
+    }
+
     private void noRaw(String why) {
         rawUsable = false;
         rawNote = why;
@@ -178,6 +195,7 @@ public final class GnssEngine {
 
         @Override public void onProviderEnabled(String p) {
             providerOn = true;
+            awaitRaw();
             listener.onGnss();
         }
 
@@ -220,12 +238,6 @@ public final class GnssEngine {
     };
 
     private final GnssMeasurementsEvent.Callback measurements = new GnssMeasurementsEvent.Callback() {
-        @Override public void onStatusChanged(int s) {
-            if (s == STATUS_NOT_SUPPORTED) noRaw("not supported by this receiver");
-            else if (s == STATUS_LOCATION_DISABLED) noRaw("location off");
-            else if (s == STATUS_NOT_ALLOWED) noRaw("not allowed");
-        }
-
         @Override public void onGnssMeasurementsReceived(GnssMeasurementsEvent ev) {
             GnssClock k = ev.getClock();
             if (!k.hasFullBiasNanos()) {

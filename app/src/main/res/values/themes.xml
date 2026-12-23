@@ -65,7 +65,6 @@
         <item name="cWarning">#FFD97706</item>
         <item name="cTransfer">#FF7C3AED</item>
         <item name="cNavBar">#FFFFFFFF</item>
-        <item name="cTrack">#FFE5E9F0</item>
     </style>
     <style name="Theme.Clock.Sepia" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -83,7 +82,6 @@
         <item name="cWarning">#FFB45309</item>
         <item name="cTransfer">#FF7C3AED</item>
         <item name="cNavBar">#FFFFFBF3</item>
-        <item name="cTrack">#FFE9DCC8</item>
     </style>
     <style name="Theme.Clock.Dark" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -101,7 +99,6 @@
         <item name="cWarning">#FFFBBF24</item>
         <item name="cTransfer">#FFA78BFA</item>
         <item name="cNavBar">#FF14171C</item>
-        <item name="cTrack">#FF262B33</item>
     </style>
     <style name="Theme.Clock.Black" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -119,7 +116,6 @@
         <item name="cWarning">#FFFBBF24</item>
         <item name="cTransfer">#FFA78BFA</item>
         <item name="cNavBar">#FF000000</item>
-        <item name="cTrack">#FF1F2024</item>
     </style>
     <style name="Theme.Clock.Midnight" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -137,7 +133,6 @@
         <item name="cWarning">#FFFBBF24</item>
         <item name="cTransfer">#FFB79CFF</item>
         <item name="cNavBar">#FF0E1628</item>
-        <item name="cTrack">#FF1E2A47</item>
     </style>
 
     <!-- Paper backgrounds: warm and tinted light themes, and a dark walnut one, with matching text and money colours. -->
@@ -157,7 +152,6 @@
         <item name="cWarning">#FF8F600F</item>
         <item name="cTransfer">#FF5E58A6</item>
         <item name="cNavBar">#FFFFFEFA</item>
-        <item name="cTrack">#FFE8E4DB</item>
     </style>
     <style name="Theme.Clock.Sage" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -175,7 +169,6 @@
         <item name="cWarning">#FF8A5E10</item>
         <item name="cTransfer">#FF5A5C9E</item>
         <item name="cNavBar">#FFF8FAF4</item>
-        <item name="cTrack">#FFDCE3D2</item>
     </style>
     <style name="Theme.Clock.Mist" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -193,7 +186,6 @@
         <item name="cWarning">#FF8C5D10</item>
         <item name="cTransfer">#FF5F55AA</item>
         <item name="cNavBar">#FFF9FBFC</item>
-        <item name="cTrack">#FFD9E1E9</item>
     </style>
     <style name="Theme.Clock.Parchment" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -211,7 +203,6 @@
         <item name="cWarning">#FF875A11</item>
         <item name="cTransfer">#FF5A5893</item>
         <item name="cNavBar">#FFFAF4E8</item>
-        <item name="cTrack">#FFE4D8C0</item>
     </style>
     <style name="Theme.Clock.OldPaper" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -229,7 +220,6 @@
         <item name="cWarning">#FF7A500D</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFF2E9D6</item>
-        <item name="cTrack">#FFD8C8A7</item>
     </style>
     <!-- Old paper, 2 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
     <style name="Theme.Clock.AgedPaper" parent="Base.Light">
@@ -248,7 +238,6 @@
         <item name="cWarning">#FF764C05</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFE9DCC1</item>
-        <item name="cTrack">#FFCAB58A</item>
     </style>
     <!-- Old paper, 3 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
     <style name="Theme.Clock.AntiquePaper" parent="Base.Light">
@@ -267,7 +256,6 @@
         <item name="cWarning">#FF704600</item>
         <item name="cTransfer">#FF544685</item>
         <item name="cNavBar">#FFE3D6BA</item>
-        <item name="cTrack">#FFC4AC7C</item>
     </style>
     <!-- Old paper, 4 shades darker (a shade: 0.58 of the step from Parchment to Old paper, in OKLab) -->
     <style name="Theme.Clock.KraftPaper" parent="Base.Light">
@@ -286,7 +274,6 @@
         <item name="cWarning">#FF6B4200</item>
         <item name="cTransfer">#FF4E407F</item>
         <item name="cNavBar">#FFDDD0B4</item>
-        <item name="cTrack">#FFBBA472</item>
     </style>
     <style name="Theme.Clock.Walnut" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -304,7 +291,6 @@
         <item name="cWarning">#FFE3B457</item>
         <item name="cTransfer">#FFB6A9E6</item>
         <item name="cNavBar">#FF211D18</item>
-        <item name="cTrack">#FF3A332A</item>
     </style>
 
     <!-- More backgrounds: light and pastel, then dark -->
@@ -324,7 +310,6 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFFCF6F6</item>
-        <item name="cTrack">#FFE6D8D8</item>
     </style>
     <style name="Theme.Clock.Peach" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -342,7 +327,6 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFFEF7F3</item>
-        <item name="cTrack">#FFEADBD1</item>
     </style>
     <style name="Theme.Clock.Clay" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -360,7 +344,6 @@
         <item name="cWarning">#FF84540B</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF8F1ED</item>
-        <item name="cTrack">#FFDDCDC3</item>
     </style>
     <style name="Theme.Clock.Butter" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -378,7 +361,6 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFFCF9EB</item>
-        <item name="cTrack">#FFE7E0C0</item>
     </style>
     <style name="Theme.Clock.Moss" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -396,7 +378,6 @@
         <item name="cWarning">#FF89570B</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF2F5EC</item>
-        <item name="cTrack">#FFD1D8C1</item>
     </style>
     <style name="Theme.Clock.Mint" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -414,7 +395,6 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF4FAF6</item>
-        <item name="cTrack">#FFD2E3D8</item>
     </style>
     <style name="Theme.Clock.Seafoam" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -432,7 +412,6 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF2FAF9</item>
-        <item name="cTrack">#FFD0E1DF</item>
     </style>
     <style name="Theme.Clock.PowderBlue" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -450,7 +429,6 @@
         <item name="cWarning">#FF8E5A0B</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF4F7FC</item>
-        <item name="cTrack">#FFD2DAE6</item>
     </style>
     <style name="Theme.Clock.Lavender" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -468,7 +446,6 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF8F6FC</item>
-        <item name="cTrack">#FFDCD8E5</item>
     </style>
     <style name="Theme.Clock.Orchid" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -486,7 +463,6 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFFAF6FA</item>
-        <item name="cTrack">#FFE3D7E1</item>
     </style>
     <style name="Theme.Clock.Stone" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -504,7 +480,6 @@
         <item name="cWarning">#FF89570B</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF4F4F3</item>
-        <item name="cTrack">#FFD5D5D2</item>
     </style>
     <style name="Theme.Clock.Dove" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -522,7 +497,6 @@
         <item name="cWarning">#FF925C0C</item>
         <item name="cTransfer">#FF5C51A4</item>
         <item name="cNavBar">#FFF8F7F9</item>
-        <item name="cTrack">#FFDCDBE0</item>
     </style>
     <style name="Theme.Clock.Forest" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -540,7 +514,6 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF152019</item>
-        <item name="cTrack">#FF26382C</item>
     </style>
     <style name="Theme.Clock.DeepSea" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -558,7 +531,6 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF101F23</item>
-        <item name="cTrack">#FF1F373D</item>
     </style>
     <style name="Theme.Clock.Plum" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -576,7 +548,6 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF1F1627</item>
-        <item name="cTrack">#FF34263F</item>
     </style>
     <style name="Theme.Clock.Burgundy" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -594,7 +565,6 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF251518</item>
-        <item name="cTrack">#FF3D252A</item>
     </style>
     <style name="Theme.Clock.OliveNight" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -612,7 +582,6 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF1F2015</item>
-        <item name="cTrack">#FF363826</item>
     </style>
     <style name="Theme.Clock.Graphite" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -630,7 +599,6 @@
         <item name="cWarning">#FFE6B24C</item>
         <item name="cTransfer">#FFAFA0EE</item>
         <item name="cNavBar">#FF212225</item>
-        <item name="cTrack">#FF34363B</item>
     </style>
 
     <!-- fifteen more backgrounds (eight light, seven dark) -->
@@ -650,7 +618,6 @@
         <item name="cWarning">#FF84540B</item>
         <item name="cTransfer">#FF5F4EB7</item>
         <item name="cNavBar">#FFFCF2F1</item>
-        <item name="cTrack">#FFE9CBC6</item>
     </style>
     <style name="Theme.Clock.Pistachio" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -668,7 +635,6 @@
         <item name="cWarning">#FF8C590B</item>
         <item name="cTransfer">#FF6554B9</item>
         <item name="cNavBar">#FFF3F8F0</item>
-        <item name="cTrack">#FFD0DFC6</item>
     </style>
     <style name="Theme.Clock.Adobe" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -686,7 +652,6 @@
         <item name="cWarning">#FF794D0A</item>
         <item name="cTransfer">#FF5746AC</item>
         <item name="cNavBar">#FFF9F3F0</item>
-        <item name="cTrack">#FFD8C1B6</item>
     </style>
     <style name="Theme.Clock.Glacier" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -704,7 +669,6 @@
         <item name="cWarning">#FF8B580B</item>
         <item name="cTransfer">#FF6453B9</item>
         <item name="cNavBar">#FFEFF7F9</item>
-        <item name="cTrack">#FFC7DDE3</item>
     </style>
     <style name="Theme.Clock.Periwinkle" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -722,7 +686,6 @@
         <item name="cWarning">#FF83530B</item>
         <item name="cTransfer">#FF5E4DB6</item>
         <item name="cNavBar">#FFF5F6FC</item>
-        <item name="cTrack">#FFCBCEE9</item>
     </style>
     <style name="Theme.Clock.Wisteria" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -740,7 +703,6 @@
         <item name="cWarning">#FF82520B</item>
         <item name="cTransfer">#FF5D4BB5</item>
         <item name="cNavBar">#FFF6F0F9</item>
-        <item name="cTrack">#FFDBC9E1</item>
     </style>
     <style name="Theme.Clock.RoseQuartz" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -758,7 +720,6 @@
         <item name="cWarning">#FF86550B</item>
         <item name="cTransfer">#FF614FB7</item>
         <item name="cNavBar">#FFFCF5F8</item>
-        <item name="cTrack">#FFE7CDD7</item>
     </style>
     <style name="Theme.Clock.Fog" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -776,7 +737,6 @@
         <item name="cWarning">#FF7F510A</item>
         <item name="cTransfer">#FF5C4AB5</item>
         <item name="cNavBar">#FFF3F4F6</item>
-        <item name="cTrack">#FFC9CDD2</item>
     </style>
     <style name="Theme.Clock.Twilight" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -794,7 +754,6 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF191436</item>
-        <item name="cTrack">#FF29234D</item>
     </style>
     <style name="Theme.Clock.Pine" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -812,7 +771,6 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF102622</item>
-        <item name="cTrack">#FF1E3D37</item>
     </style>
     <style name="Theme.Clock.Ember" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -830,7 +788,6 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF291914</item>
-        <item name="cTrack">#FF3F2B24</item>
     </style>
     <style name="Theme.Clock.Aubergine" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -848,7 +805,6 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF2A142A</item>
-        <item name="cTrack">#FF402340</item>
     </style>
     <style name="Theme.Clock.Storm" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -866,7 +822,6 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF172131</item>
-        <item name="cTrack">#FF273447</item>
     </style>
     <style name="Theme.Clock.Fern" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -884,7 +839,6 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF192413</item>
-        <item name="cTrack">#FF2B3B23</item>
     </style>
     <style name="Theme.Clock.Navy" parent="Base.Dark">
         <item name="android:windowLightStatusBar">false</item>
@@ -902,7 +856,6 @@
         <item name="cWarning">#FFE5B452</item>
         <item name="cTransfer">#FFB2A3F0</item>
         <item name="cNavBar">#FF111C3B</item>
-        <item name="cTrack">#FF202E53</item>
     </style>
 
     <!-- Launch theme from the manifest: the default background, until the activity applies the user's choice. -->
@@ -925,7 +878,6 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFEDDFDE</item>
-        <item name="cTrack">#FFD4B6B3</item>
     </style>
     <style name="Theme.Clock.Apricot" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -943,7 +895,6 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFEADFD9</item>
-        <item name="cTrack">#FFD2B9A8</item>
     </style>
     <style name="Theme.Clock.Celadon" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -961,7 +912,6 @@
         <item name="cWarning">#FF784F0A</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFDAE6E4</item>
-        <item name="cTrack">#FFA6C7BE</item>
     </style>
     <style name="Theme.Clock.SeaMist" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -979,7 +929,6 @@
         <item name="cWarning">#FF784F0A</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFD7E5E8</item>
-        <item name="cTrack">#FFA5C6CD</item>
     </style>
     <style name="Theme.Clock.Khaki" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -997,7 +946,6 @@
         <item name="cWarning">#FF784F0A</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFE2E4D7</item>
-        <item name="cTrack">#FFBEC2A1</item>
     </style>
     <style name="Theme.Clock.SageLeaf" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -1015,7 +963,6 @@
         <item name="cWarning">#FF784F0A</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFDBE5DD</item>
-        <item name="cTrack">#FFB2C5B1</item>
     </style>
     <style name="Theme.Clock.Lilac" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -1033,7 +980,6 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFE7DFEA</item>
-        <item name="cTrack">#FFCAB8CF</item>
     </style>
     <style name="Theme.Clock.DustyRose" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -1051,7 +997,6 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFEBDFE3</item>
-        <item name="cTrack">#FFD2B5C1</item>
     </style>
     <style name="Theme.Clock.Cornflower" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -1069,7 +1014,6 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFDBE4ED</item>
-        <item name="cTrack">#FFACC1D5</item>
     </style>
     <style name="Theme.Clock.Iris" parent="Base.Light">
         <item name="android:windowLightStatusBar">true</item>
@@ -1087,7 +1031,6 @@
         <item name="cWarning">#FF774D08</item>
         <item name="cTransfer">#FF554787</item>
         <item name="cNavBar">#FFE1E1EB</item>
-        <item name="cTrack">#FFBBBDD5</item>
     </style>
     <!-- pure black, white text, saturated colours, white borders twice as thick -->
     <style name="Theme.Clock.HighContrast" parent="Base.Dark">
@@ -1106,7 +1049,6 @@
         <item name="cWarning">#FFFFD23F</item>
         <item name="cTransfer">#FF4FC3FF</item>
         <item name="cNavBar">#FF000000</item>
-        <item name="cTrack">#FFFFFFFF</item>
         <item name="cStroke">2dp</item>
     </style>
     <style name="AppDialog.Light" parent="@android:style/Theme.Material.Light.Dialog.Alert">

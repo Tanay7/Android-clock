@@ -384,4 +384,13 @@ public class RegressionTest {
             assertEquals(Math.floorMod(12 * 3_600_000L + lon / 15 * 3_600_000L, day), TimeMath.meanSolarMsOfDay(12 * 3_600_000L, lon));
         }
     }
+
+    /** A tiny negative angle showed as "24:00:00.0". */
+    @Test public void siderealTimeStaysBelow24() {
+        for (double h : new double[]{-1e-17, -24 - 1e-17, -1e-300, 24, 48, -0.0, 23.999999999999996}) {
+            double w = TimeMath.wrap24(h);
+            assertTrue(h + " → " + w, w >= 0 && w < 24);
+            assertTrue(TimeMath.hours(w), TimeMath.hours(w).compareTo("24") < 0);
+        }
+    }
 }

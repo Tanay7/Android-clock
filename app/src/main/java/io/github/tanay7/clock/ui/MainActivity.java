@@ -18,6 +18,7 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.view.Choreographer;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -79,6 +80,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
     /** Why the satellites cannot be read, or null. */
     String problem;
     TimeZone home = TimeZone.getDefault();
+    private String homeId;
     DstInfo dst;
     ZoneFinder.Result gpsZone;
 
@@ -165,7 +167,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
     }
 
     /** The window's display, or null when there is none yet. */
-    android.view.Display display() {
+    Display display() {
         try {
             return getDisplay();
         } catch (RuntimeException e) {
@@ -175,10 +177,10 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
 
     /** The display mode with the highest refresh rate at the current resolution (e.g. 120 Hz). */
     private int fastestMode() {
-        android.view.Display d = display();
+        Display d = display();
         if (d == null) return 0;
-        android.view.Display.Mode best = d.getMode();
-        for (android.view.Display.Mode m : d.getSupportedModes()) {
+        Display.Mode best = d.getMode();
+        for (Display.Mode m : d.getSupportedModes()) {
             if (m.getPhysicalWidth() == best.getPhysicalWidth() && m.getPhysicalHeight() == best.getPhysicalHeight()
                     && m.getRefreshRate() > best.getRefreshRate()) best = m;
         }
@@ -372,7 +374,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
             long p = t[1].getExpectedPresentationTimeNanos() - t[0].getExpectedPresentationTimeNanos();
             if (p > MS && p < 100 * MS) return p;
         }
-        android.view.Display d = display();
+        Display d = display();
         float hz = d == null ? 60 : d.getRefreshRate();
         return Math.round(1e9 / (hz > 1 ? hz : 60));
     }
@@ -408,8 +410,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
     /** As each second begins. */
     private void second() {
         problem = findProblem();
-        // the phone may have changed its time zone
-        if (prefs.topMode() == Prefs.TOP_DEVICE && !TimeZone.getDefault().getID().equals(home.getID())) resolveHome();
+        if (!topId().equals(homeId)) resolveHome(); // the phone may have changed its time zone
         if (!dst.covers(home.getID(), utcMs)) dst = new DstInfo(home.getID(), utcMs);
         read();
         if (tab == 0) {
@@ -495,27 +496,22 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         }
     }
 
+    /** The zone of the top card now. Until the first position, the GPS zone is the phone's. */
+    private String topId() {
+        int mode = prefs.topMode();
+        if (mode == Prefs.TOP_FIXED) return prefs.topZone();
+        if (mode == Prefs.TOP_GPS && !prefs.gpsZone().isEmpty()) return prefs.gpsZone();
+        return mode == Prefs.TOP_DEVICE || mode == Prefs.TOP_GPS ? TimeZone.getDefault().getID() : "UTC";
+    }
+
     void resolveHome() {
-        String id;
-        switch (prefs.topMode()) {
-            case Prefs.TOP_DEVICE:
-                id = TimeZone.getDefault().getID();
-                break;
-            case Prefs.TOP_GPS:
-                id = prefs.gpsZone().isEmpty() ? TimeZone.getDefault().getID() : prefs.gpsZone();
-                break;
-            case Prefs.TOP_FIXED:
-                id = prefs.topZone();
-                break;
-            default:
-                id = "UTC";
-        }
-        home = TimeZone.getTimeZone(id);
+        homeId = topId();
+        home = TimeZone.getTimeZone(homeId);
         refresh();
     }
 
     void pickZone(int slot) {
-        dialog = ZonePicker.show(this, ui, "Time zone " + (slot + 1), id -> {
+        dialog = ZonePicker.show(this, ui, "Time zone " + (slot + 1), utcMs, id -> {
             prefs.put("zone" + slot, id);
             clock.loadZones();
             ZonesWidget.updateAll(this);
@@ -530,7 +526,7 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         dialog = new AlertDialog.Builder(this).setTitle("Top card").setSingleChoiceItems(items, prefs.topMode(), (d, which) -> {
             d.dismiss();
             if (which == Prefs.TOP_FIXED) {
-                dialog = ZonePicker.show(this, ui, "Top card", id -> {
+                dialog = ZonePicker.show(this, ui, "Top card", utcMs, id -> {
                     prefs.put("topMode", Prefs.TOP_FIXED);
                     prefs.put("topZone", id);
                     resolveHome();
@@ -642,7 +638,8 @@ public final class MainActivity extends Activity implements GnssEngine.Listener 
         TextView t = ui.text("", 14, ui.text, false);
         t.setPadding(ui.dp(24), ui.dp(12), ui.dp(24), 0);
         t.setLineSpacing(0, 1.2f);
-        t.setText("The time comes only from the satellites. The app has no internet access.\n\n"
+        t.setText("The time comes only from the satellites; until the first fix the phone's own clock is shown, marked as not synced. "
+                + "The app has no internet access.\n\n"
                 + "• GPS raw clock (receivers that share raw measurements): GPS time = TimeNanos − (FullBiasNanos + BiasNanos), "
                 + "stamped with the phone's boot clock and filtered (a Kalman filter that follows the offset and "
                 + "the rate of the phone's clock, and measures the readings' noise itself).\n\n"

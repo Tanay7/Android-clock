@@ -7,6 +7,8 @@ import android.graphics.Paint;
 import android.graphics.SweepGradient;
 import android.view.View;
 
+import java.util.Arrays;
+
 import io.github.tanay7.clock.gnss.GnssEngine;
 
 /**
@@ -78,7 +80,6 @@ final class SkyPlot extends View {
         c.drawText("S", cx, cy + r + hud.dp(12), label);
         c.drawText("E", cx + r + hud.dp(8), cy + th, label);
         c.drawText("W", cx - r - hud.dp(8), cy + th, label);
-        label.setColor(hud.text3);
         c.drawText("30°", cx + hud.dp(12), cy - r * 2 / 3f + hud.dp(10), label);
         c.drawText("60°", cx + hud.dp(12), cy - r / 3f + hud.dp(10), label);
 
@@ -92,7 +93,7 @@ final class SkyPlot extends View {
             float x = cx + (float) Math.sin(a) * rr, y = cy - (float) Math.cos(a) * rr;
             int col = color(hud, g.type[i]);
             float size = hud.dp(3) + Math.min(1f, g.cn0[i] / 50f) * hud.dp(4);
-            float diff = Math.abs(((sweepDeg - az) % 360 + 360) % 360);
+            float diff = ((sweepDeg - az) % 360 + 360) % 360;
             boolean ping = diff < 25; // the sweep just passed it
             if (g.used[i]) {
                 fill.setColor(Ui.alpha(col, ping ? 0x70 : 0x35));
@@ -165,7 +166,7 @@ final class SignalBars extends View {
         float left = hud.dp(22), bottom = getHeight() - hud.dp(14), top = hud.dp(4), w = getWidth() - left;
         float scale = (bottom - top) / 55f;
         grid.setColor(Ui.alpha(hud.text3, 0x70));
-        label.setColor(hud.text3);
+        label.setColor(hud.text2);
         label.setTextAlign(Paint.Align.RIGHT);
         for (int db = 10; db <= 50; db += 20) {
             float y = bottom - db * scale;
@@ -179,7 +180,7 @@ final class SignalBars extends View {
         for (int i = 0; i < n; i++) if (g.cn0[i] > 0) order[shown++] = i;
         if (shown == 0) return;
         final GnssEngine e = g;
-        java.util.Arrays.sort(order, 0, shown, (a, b) -> e.type[a] != e.type[b] ? e.type[a] - e.type[b] : e.svid[a] - e.svid[b]);
+        Arrays.sort(order, 0, shown, (a, b) -> e.type[a] != e.type[b] ? e.type[a] - e.type[b] : e.svid[a] - e.svid[b]);
         float slot = w / shown, bw = Math.min(hud.dp(14), slot * 0.7f);
         for (int k = 0; k < shown; k++) {
             int i = order[k];

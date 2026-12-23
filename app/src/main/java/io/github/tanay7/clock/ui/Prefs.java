@@ -40,7 +40,10 @@ public final class Prefs {
     /** Whether the location permission has been asked for. */
     boolean asked() { return sp.getBoolean("asked", false); }
 
-    /** "America/New_York" → "New York"; "Etc/GMT+9", which is nine hours behind UTC, → "UTC−9". */
+    /**
+     * "America/New_York" → "New York"; "Etc/GMT+9", which is nine hours behind UTC, → "UTC−9". (A bare
+     * "GMT+09:00" is nine hours ahead and stays as it is.)
+     */
     public static String city(String id) {
         // old names the phone may still use: Asia/Calcutta → Asia/Kolkata, Asia/Saigon → Asia/Ho_Chi_Minh
         try {
@@ -49,9 +52,8 @@ public final class Prefs {
         } catch (RuntimeException | LinkageError ignored) {
             // no ICU (plain JVM)
         }
-        if (id.startsWith("Etc/")) id = id.substring(4);
-        if (id.startsWith("GMT+")) return "UTC\u2212" + id.substring(4);
-        if (id.startsWith("GMT-")) return "UTC+" + id.substring(4);
+        if (id.startsWith("Etc/GMT+")) return "UTC\u2212" + id.substring(8);
+        if (id.startsWith("Etc/GMT-")) return "UTC+" + id.substring(8);
         return id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
     }
 

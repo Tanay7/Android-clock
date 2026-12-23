@@ -4,6 +4,7 @@ import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.view.Display;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -78,7 +79,7 @@ final class PrecisionPage {
         k.addView(legend);
         bars = new SignalBars(a, ui);
         k.addView(bars);
-        TextView cap = ui.text("Signal strength, dB-Hz · solid bars are used for the time", 12, ui.text3, false);
+        TextView cap = ui.text("Signal strength, dB-Hz · solid bars are used in the fix", 12, ui.text2, false);
         cap.setGravity(Gravity.CENTER);
         k.addView(cap, new LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP));
 
@@ -157,14 +158,16 @@ final class PrecisionPage {
         Ui.set(vSource, a.problem != null ? a.problemShort() : ClockModel.SRC_NAMES[a.src]);
         vSource.setTextColor(a.srcColor());
         Ui.set(vDrift, m.driftKnown() ? TimeMath.fixed(m.driftPpm(), 3) + " ppm" : "measuring…");
-        Ui.set(vRaw, g.rawUsable ? "in use · ±" + TimeMath.duration(g.rawUncNs) + " each" : g.rawNote);
-        vRaw.setTextColor(g.rawUsable ? ui.good : ui.text);
+        boolean raw = g.rawUsable && a.src == ClockModel.SRC_GNSS_RAW;
+        Ui.set(vRaw, raw ? "in use · ±" + TimeMath.duration(g.rawUncNs) + " each" : g.rawUsable ? "no readings now" : g.rawNote);
+        vRaw.setTextColor(raw ? ui.good : ui.text);
         long utcS = Math.floorDiv(utcMs, 1000);
         Ui.set(vLeap, m.receiverLeap() >= 0 ? m.receiverLeap() + " s, from the receiver" : TimeMath.gpsMinusUtc(utcS) + " s, built-in table"
-                + (utcS > TimeMath.LEAP_TABLE_EXPIRES ? " (out of date)" : ""));
+                + (utcS > TimeMath.LEAP_TABLE_EXPIRES ? " (may be out of date)" : ""));
         Ui.set(vTtff, g.ttffMs >= 0 ? TimeMath.fixed(g.ttffMs / 1000.0, 1) + " s"
-                : g.running ? "searching… " + TimeMath.duration(SystemClock.elapsedRealtimeNanos() - g.startedElapsedNs) : "—");
-        android.view.Display d = a.display();
+                : !g.running ? "—" : g.fixedSinceStart() ? "already tracking"
+                : "searching… " + TimeMath.duration(SystemClock.elapsedRealtimeNanos() - g.startedElapsedNs));
+        Display d = a.display();
         hz = d == null ? "" : " · " + Math.round(d.getRefreshRate()) + " Hz";
 
         DstInfo dst = a.dst;

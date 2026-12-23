@@ -4,8 +4,9 @@
 #   scripts/test.sh CoreTest        one class (simple name)
 #   SCREENSHOTS=build/screenshots scripts/test.sh ScreensTest   also saves screenshots
 # Compiles the app with scripts/build-apks.sh --check, fetches JUnit and Robolectric with Maven
-# (from Maven Central) once, then runs JUnit. Robolectric runs the tests on Android 16 and 17 (see
-# app/src/test/resources/robolectric.properties).
+# (from Maven Central) once, then runs JUnit. The app tests run on Android 16 and 17 with Robolectric.
+# Each class and Android version is a process of its own, $JOBS at a time (default: one per 4 GB of
+# memory, at most one per processor); their output is in build/test/out.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -33,26 +34,51 @@ PROPS
 
 echo "Compiling tests…"
 rm -rf "$TEST/classes" "$TEST/stubs"
-mkdir -p "$TEST/classes" "$TEST/stubs"
+mkdir -p "$TEST/classes" "$TEST/stubs" "$TEST/out"
+compile() { # output folder, class path, source folder
+  if ! javac --release 17 -proc:none -nowarn -encoding UTF-8 -cp "$2" -d "$1" $(find "$3" -name '*.java') > "$TEST/out/javac.log" 2>&1; then
+    grep -v -e JAVA_TOOL_OPTIONS -e _JAVA_OPTIONS "$TEST/out/javac.log" >&2
+    echo "Test compilation failed" >&2
+    exit 1
+  fi
+}
 # androidx.test:monitor is only on Google's Maven: a few stand-in classes for what Robolectric calls
-javac --release 17 -proc:none -nowarn -encoding UTF-8 -cp "$ROOT/.tools/android.jar" -d "$TEST/stubs" \
-  $(find scripts/test-stubs -name '*.java') 2>&1 | grep -v -e JAVA_TOOL_OPTIONS -e _JAVA_OPTIONS || true
-CP="$OUT/classes:$TEST/stubs:$LIBS/*"
-javac --release 17 -proc:none -nowarn -encoding UTF-8 -cp "$CP:$ROOT/.tools/android.jar" -d "$TEST/classes" \
-  $(find app/src/test/java -name '*.java') 2>&1 | grep -v -e JAVA_TOOL_OPTIONS -e _JAVA_OPTIONS || true
-[ -n "$(find "$TEST/classes" -name '*.class' -print -quit)" ] || { echo "Test compilation failed" >&2; exit 1; }
+compile "$TEST/stubs" "$ROOT/.tools/android.jar" scripts/test-stubs
+export CP="$TEST/classes:$TEST/config:$OUT/classes:$TEST/stubs:$LIBS/*:$ROOT/.tools/android.jar"
+compile "$TEST/classes" "$CP" app/src/test/java
 cp -r app/src/test/resources/. "$TEST/classes/"
 
-if [ $# -gt 0 ]; then
-  CLASSES=()
-  for name in "$@"; do
-    CLASSES+=("$(cd "$TEST/classes" && find . -name "$name.class" | sed 's|^\./||; s|\.class$||; s|/|.|g')")
-  done
-else
-  CLASSES=($(cd "$TEST/classes" && find . -name '*Test.class' | sed 's|^\./||; s|\.class$||; s|/|.|g' | sort))
-fi
+# the longest first, so that they do not run alone at the end
+NAMES=("$@")
+[ $# -gt 0 ] || NAMES=(MonkeyTest CombinationsTest $(find app/src/test/java -name '*Test.java' -printf '%s %f\n' | sort -rn \
+  | sed 's/.* //; s/\.java$//' | grep -v -e '^MonkeyTest$' -e '^CombinationsTest$'))
+RUNS=()
+for name in "${NAMES[@]}"; do
+  file=$(find app/src/test/java -name "$name.java")
+  [ -n "$file" ] || { echo "No test class $name" >&2; exit 1; }
+  class=$(echo "${file#app/src/test/java/}" | sed 's|/|.|g; s|\.java$||')
+  if grep -q RobolectricTestRunner "$file"; then RUNS+=("$class 36" "$class 37"); else RUNS+=("$class -"); fi
+done
 
-echo "Running ${#CLASSES[@]} test classes…"
-java -Xmx4g -Djava.awt.headless=true \
-  -Drobolectric.logging.enabled=false \
-  -cp "$TEST/classes:$TEST/config:$CP:$ROOT/.tools/android.jar" org.junit.runner.JUnitCore "${CLASSES[@]}"
+if [ -z "${JOBS:-}" ]; then
+  JOBS=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 4000000 ))
+  [ "$JOBS" -le "$(nproc)" ] || JOBS=$(nproc)
+  [ "$JOBS" -ge 1 ] || JOBS=1
+fi
+one() {
+  local log="$LOGS/$1.$2.txt" sdk=()
+  [ "$2" = - ] || sdk=(-Drobolectric.enabledSdks="$2")
+  if java -Xmx2500m -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Drobolectric.logging.enabled=false \
+      "${sdk[@]}" -cp "$CP" org.junit.runner.JUnitCore "$1" > "$log" 2>&1 && grep -q '^OK (' "$log"; then
+    echo "ok      $1 $2  $(grep '^OK (' "$log")"
+  else
+    echo "FAILED  $1 $2  (see $log)"
+    grep -m5 -A3 '^[0-9]*) ' "$log" || tail -5 "$log"
+    return 1
+  fi
+}
+export -f one
+export LOGS="$TEST/out"
+echo "Running ${#RUNS[@]} test runs, $JOBS at a time…"
+printf '%s\n' "${RUNS[@]}" | xargs -P "$JOBS" -L1 bash -c 'one "$0" "$1"' || { echo "SOME TESTS FAILED" >&2; exit 1; }
+echo "All tests passed."

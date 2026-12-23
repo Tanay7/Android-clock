@@ -52,8 +52,8 @@ final class ZonePicker {
         }
     }
 
-    static AlertDialog show(Context c, Ui ui, String title, Picked picked) {
-        long now = System.currentTimeMillis();
+    /** Offsets and names are those at the given time (Unix ms). */
+    static AlertDialog show(Context c, Ui ui, String title, long now, Picked picked) {
         String[] ids = TimeZone.getAvailableIDs();
         Arrays.sort(ids);
         final List<Zone> all = new ArrayList<>(ids.length);

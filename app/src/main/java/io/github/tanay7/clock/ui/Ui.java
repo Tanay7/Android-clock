@@ -1,14 +1,16 @@
 package io.github.tanay7.clock.ui;
 
 import android.content.Context;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.util.Locale;
 
 import io.github.tanay7.clock.R;
 
@@ -19,8 +21,7 @@ final class Ui {
 
     final Context c;
     final float d;
-    final int bg, surface, surface2, outline, text, text2, text3, primary, primaryContainer, onPrimary,
-            heroEnd, good, warn, bad, violet, track;
+    final int bg, text, text2, text3, primary, onPrimary, heroEnd, good, warn, bad, violet;
     final Typeface digits, digitsBold;
     private final boolean tabular;
 
@@ -28,21 +29,16 @@ final class Ui {
         this.c = c;
         d = c.getResources().getDisplayMetrics().density;
         bg = c.getColor(R.color.bg);
-        surface = c.getColor(R.color.surface);
-        surface2 = c.getColor(R.color.surface2);
-        outline = c.getColor(R.color.outline);
         text = c.getColor(R.color.text);
         text2 = c.getColor(R.color.text2);
         text3 = c.getColor(R.color.text3);
         primary = c.getColor(R.color.primary);
-        primaryContainer = c.getColor(R.color.primary_container);
         onPrimary = c.getColor(R.color.on_primary);
         heroEnd = c.getColor(R.color.hero_end);
         good = c.getColor(R.color.income);
         warn = c.getColor(R.color.warning);
         bad = c.getColor(R.color.expense);
         violet = c.getColor(R.color.transfer);
-        track = c.getColor(R.color.track);
         Typeface reg, bold;
         switch (font) {
             case 1:
@@ -104,7 +100,7 @@ final class Ui {
         return v;
     }
 
-    void tabular(android.graphics.Paint p) {
+    void tabular(Paint p) {
         if (tabular) p.setFontFeatureSettings("tnum");
     }
 
@@ -141,7 +137,7 @@ final class Ui {
 
     /** A section label above cards: small capitals, as in the trackers. */
     TextView label(ViewGroup parent, String s) {
-        TextView v = text(s.toUpperCase(java.util.Locale.ROOT), 13, text3, true);
+        TextView v = text(s.toUpperCase(Locale.ROOT), 13, text3, true);
         v.setLetterSpacing(0.05f);
         v.setPadding(dp(20), dp(16), dp(20), dp(4));
         parent.addView(v, new LinearLayout.LayoutParams(MATCH, WRAP));

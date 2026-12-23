@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.location.GnssCapabilities;
 import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -18,6 +19,7 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.TimeZone;
 
@@ -61,7 +63,7 @@ public class DataflowTest extends Phone {
         }
         assertEquals("America/Los_Angeles", a.gpsZone.zone);
         a.show(1);
-        run(200);
+        sky(2);
         s = screen(a);
         for (String t : new String[]{"37.0 ms fast", "18 s, from the receiver", "in use · ±20.0 µs each", "34.052200° N", "118.243700° W",
                 "America/Los_Angeles", "week 2447", "89.0 m", "± 3.8 m"}) assertTrue(t + " in " + s, s.contains(t));
@@ -304,6 +306,7 @@ public class DataflowTest extends Phone {
     @Test
     public void zoneNames() {
         String[][] names = {{"Etc/GMT+9", "UTC\u22129"}, {"Etc/GMT-14", "UTC+14"}, {"Etc/UTC", "UTC"}, {"UTC", "UTC"}, {"Etc/GMT", "GMT"},
+                {"GMT+05:30", "GMT+05:30"}, {"GMT-03:00", "GMT-03:00"},
                 {"America/Argentina/Buenos_Aires", "Buenos Aires"}, {"Asia/Calcutta", "Kolkata"}, {"America/New_York", "New York"}};
         for (String[] n : names) assertEquals(n[1], Prefs.city(n[0]));
     }
@@ -343,9 +346,79 @@ public class DataflowTest extends Phone {
 
     @Test
     public void zoneAbbreviationsDoNotRepeatTheOffset() {
-        for (String id : TimeZone.getAvailableIDs()) {
-            String s = DstInfo.abbreviation(TimeZone.getTimeZone(id), false);
-            assertFalse(id + " " + s, s.startsWith("GMT+") || s.startsWith("GMT-") || s.startsWith("UTC+"));
+        Locale saved = Locale.getDefault();
+        try {
+            for (String language : new String[]{"en-US", "en-IN", "fr", "ar", "hi", "fa", "my", "ja"}) {
+                Locale.setDefault(Locale.forLanguageTag(language));
+                for (String id : TimeZone.getAvailableIDs()) {
+                    String s = DstInfo.abbreviation(TimeZone.getTimeZone(id), false);
+                    assertFalse(language + " " + id + " " + s, s.chars().anyMatch(Character::isDigit));
+                }
+            }
+        } finally {
+            Locale.setDefault(saved);
         }
+    }
+
+    /** The note stayed "location off" after location was back, until (or without) the next raw reading. */
+    @Test
+    public void rawClockNoteFollowsTheReceiver() {
+        allowLocation();
+        raw = false;
+        lm.setGnssCapabilities(new GnssCapabilities.Builder().setHasMeasurements(true).build());
+        MainActivity a = open();
+        a.show(1);
+        sky(2);
+        assertTrue(screen(a), screen(a).contains("Raw GNSS clock\nwaiting"));
+        lm.setProviderEnabled(LocationManager.GPS_PROVIDER, false);
+        run(1100);
+        assertTrue(screen(a).contains("Raw GNSS clock\nlocation off"));
+        lm.setProviderEnabled(LocationManager.GPS_PROVIDER, true);
+        run(1100);
+        assertTrue(screen(a), screen(a).contains("Raw GNSS clock\nwaiting"));
+        raw = true;
+        sky(3);
+        assertTrue(screen(a), screen(a).contains("Raw GNSS clock\nin use"));
+        run(5000); // the readings stop, with no word from the receiver
+        assertTrue(screen(a), screen(a).contains("Raw GNSS clock\nno readings now"));
+    }
+
+    /** Android no longer reports it as a status, so a receiver without raw measurements was "waiting" for ever. */
+    @Test
+    public void receiverWithoutRawMeasurements() {
+        allowLocation();
+        raw = false;
+        lm.setGnssCapabilities(new GnssCapabilities.Builder().setHasMeasurements(false).build());
+        MainActivity a = open();
+        a.show(1);
+        sky(2);
+        assertTrue(screen(a), screen(a).contains("Raw GNSS clock\nnot supported by this receiver"));
+        assertTrue("fixes are used", a.model.synced());
+    }
+
+    /** With the receiver already running for another app no "first fix" is reported: it said "searching…" for ever. */
+    @Test
+    public void firstFixOfAReceiverAlreadyRunning() {
+        allowLocation();
+        MainActivity a = open();
+        a.show(1);
+        run(1100);
+        assertTrue(screen(a), screen(a).contains("First fix\nsearching"));
+        sky(2);
+        assertTrue(screen(a), screen(a).contains("First fix\nalready tracking"));
+    }
+
+    /** "From GPS position" shows the phone's zone until the first position, also when that changes. */
+    @Test
+    public void gpsZoneBeforeTheFirstPosition() {
+        new Prefs(app).put("topMode", Prefs.TOP_GPS);
+        allowLocation();
+        MainActivity a = open();
+        assertEquals("America/Los_Angeles", a.home.getID());
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+        run(1100);
+        run(20);
+        assertEquals("Asia/Tokyo", a.home.getID());
+        assertEquals("Asia/Tokyo", a.dst.zoneId);
     }
 }

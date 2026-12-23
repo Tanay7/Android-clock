@@ -120,7 +120,8 @@ public final class TimeMath {
 
     static double wrap24(double h) {
         h %= 24.0;
-        return h < 0 ? h + 24.0 : h;
+        if (h < 0) h += 24.0;
+        return h < 24.0 ? h : 0; // a tiny negative number plus 24 rounds to 24
     }
 
     // ------------------------------------------------------------------ calendar

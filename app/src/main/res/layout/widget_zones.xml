@@ -25,15 +25,22 @@
 
             <TextView
                 android:id="@+id/w_city0"
+                android:text="Kolkata"
                 style="@style/WidgetCity" />
 
             <TextClock
                 android:id="@+id/w_time0"
+                android:format12Hour="h:mm a"
+                android:format24Hour="h:mm a"
+                android:timeZone="Asia/Kolkata"
                 style="@style/WidgetTime"
                 android:layout_height="34dp" />
 
             <TextClock
                 android:id="@+id/w_info0"
+                android:format12Hour="EEE · z"
+                android:format24Hour="EEE · z"
+                android:timeZone="Asia/Kolkata"
                 style="@style/WidgetInfo" />
         </LinearLayout>
 
@@ -47,15 +54,22 @@
 
             <TextView
                 android:id="@+id/w_city1"
+                android:text="Dublin"
                 style="@style/WidgetCity" />
 
             <TextClock
                 android:id="@+id/w_time1"
+                android:format12Hour="h:mm a"
+                android:format24Hour="h:mm a"
+                android:timeZone="Europe/Dublin"
                 style="@style/WidgetTime"
                 android:layout_height="34dp" />
 
             <TextClock
                 android:id="@+id/w_info1"
+                android:format12Hour="EEE · z"
+                android:format24Hour="EEE · z"
+                android:timeZone="Europe/Dublin"
                 style="@style/WidgetInfo" />
         </LinearLayout>
     </LinearLayout>
@@ -76,15 +90,22 @@
 
             <TextView
                 android:id="@+id/w_city2"
+                android:text="Denver"
                 style="@style/WidgetCity" />
 
             <TextClock
                 android:id="@+id/w_time2"
+                android:format12Hour="h:mm a"
+                android:format24Hour="h:mm a"
+                android:timeZone="America/Denver"
                 style="@style/WidgetTime"
                 android:layout_height="34dp" />
 
             <TextClock
                 android:id="@+id/w_info2"
+                android:format12Hour="EEE · z"
+                android:format24Hour="EEE · z"
+                android:timeZone="America/Denver"
                 style="@style/WidgetInfo" />
         </LinearLayout>
 
@@ -98,15 +119,22 @@
 
             <TextView
                 android:id="@+id/w_city3"
+                android:text="Chicago"
                 style="@style/WidgetCity" />
 
             <TextClock
                 android:id="@+id/w_time3"
+                android:format12Hour="h:mm a"
+                android:format24Hour="h:mm a"
+                android:timeZone="America/Chicago"
                 style="@style/WidgetTime"
                 android:layout_height="34dp" />
 
             <TextClock
                 android:id="@+id/w_info3"
+                android:format12Hour="EEE · z"
+                android:format24Hour="EEE · z"
+                android:timeZone="America/Chicago"
                 style="@style/WidgetInfo" />
         </LinearLayout>
     </LinearLayout>

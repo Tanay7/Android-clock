@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
 /** Daylight saving state of a zone at an instant, from the phone's own tz database (offline). */
 public final class DstInfo {
 
-    private static final Pattern OFFSET_NAME = Pattern.compile("(GMT|UTC)[+\\-\u2212].*");
+    /** "GMT+05:30" in any script: real abbreviations have no digits. */
+    private static final Pattern OFFSET_NAME = Pattern.compile("\\p{Nd}");
 
     public final String zoneId;
     /** The zone's short name, or "" when it has none (only a GMT offset). */
@@ -62,7 +63,7 @@ public final class DstInfo {
     public static String abbreviation(TimeZone z, boolean dst) {
         for (Locale l : new Locale[]{Locale.getDefault(), Locale.US}) {
             String s = z.getDisplayName(dst, TimeZone.SHORT, l);
-            if (s != null && !s.isEmpty() && !OFFSET_NAME.matcher(s).matches()) return s;
+            if (s != null && !s.isEmpty() && !OFFSET_NAME.matcher(s).find()) return s;
         }
         return "";
     }

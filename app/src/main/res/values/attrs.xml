@@ -22,5 +22,4 @@
     <attr name="cHeroStart" format="color" />
     <attr name="cHeroEnd" format="color" />
     <attr name="cNavBar" format="color" />
-    <attr name="cTrack" format="color" />
 </resources>

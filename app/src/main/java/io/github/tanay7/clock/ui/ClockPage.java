@@ -3,6 +3,7 @@ package io.github.tanay7.clock.ui;
 import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
@@ -133,7 +134,7 @@ final class ClockPage {
             }
             right.addView(line);
         }
-        TextView hint = ui.text("Tap a zone to change it. The same four show in the home-screen widget.", 12, ui.text3, false);
+        TextView hint = ui.text("Tap a zone to change it. The same four show in the home-screen widget.", 12, ui.text2, false);
         hint.setPadding(ui.dp(20), ui.dp(6), ui.dp(20), 0);
         right.addView(hint);
         loadZones();
@@ -145,13 +146,13 @@ final class ClockPage {
         k.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
         TextView city = ui.text("", 15, ui.text, true);
         city.setSingleLine(true);
-        city.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        city.setEllipsize(TextUtils.TruncateAt.END);
         TextView time = ui.digits(30, ui.text, true);
         Ui.fit(time, 14, 30);
         time.setPadding(0, ui.dp(4), 0, ui.dp(2));
         TextView info = ui.text("", 12, ui.text2, false);
         info.setSingleLine(true);
-        TextView rel = ui.text("", 12, ui.text3, false);
+        TextView rel = ui.text("", 12, ui.text2, false);
         rel.setSingleLine(true);
         k.addView(city);
         k.addView(time, new LinearLayout.LayoutParams(Ui.MATCH, ui.dp(42)));
